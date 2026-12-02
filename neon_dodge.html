@@ -1,0 +1,1445 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Neon Dodge - Cyberpunk Reflex Arena</title>
+    <!-- Load Google Font 'Orbitron' for futuristic arcade typography and 'Inter' for crisp UI -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;800&family=Orbitron:wght@500;700;900&display=swap" rel="stylesheet">
+    <!-- Tailwind CSS for responsive HUD & Overlays -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Custom Arcade & Cyberpunk Styling */
+        * {
+            box-sizing: border-box;
+            user-select: none;
+            -webkit-user-select: none;
+            touch-action: none;
+        }
+
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background-color: #05070e;
+            font-family: 'Inter', sans-serif;
+            color: #f8fafc;
+        }
+
+        .font-display {
+            font-family: 'Orbitron', sans-serif;
+        }
+
+        canvas {
+            display: block;
+            width: 100%;
+            height: 100%;
+            cursor: none; /* Hide default cursor inside active arena */
+        }
+
+        /* Show cursor when overlays are active */
+        .overlay-active canvas {
+            cursor: default;
+        }
+
+        /* Neon Glow Effects */
+        .neon-text-cyan {
+            text-shadow: 0 0 10px rgba(34, 211, 238, 0.8), 0 0 25px rgba(34, 211, 238, 0.5);
+        }
+        .neon-text-pink {
+            text-shadow: 0 0 10px rgba(244, 63, 94, 0.8), 0 0 25px rgba(244, 63, 94, 0.5);
+        }
+        .neon-text-amber {
+            text-shadow: 0 0 10px rgba(251, 191, 36, 0.8), 0 0 20px rgba(251, 191, 36, 0.4);
+        }
+
+        .neon-btn {
+            background: linear-gradient(135deg, rgba(6, 182, 212, 0.2), rgba(59, 130, 246, 0.25));
+            border: 2px solid #22d3ee;
+            box-shadow: 0 0 15px rgba(34, 211, 238, 0.4), inset 0 0 12px rgba(34, 211, 238, 0.2);
+            transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+        }
+        .neon-btn:hover {
+            background: linear-gradient(135deg, rgba(34, 211, 238, 0.4), rgba(59, 130, 246, 0.45));
+            box-shadow: 0 0 28px rgba(34, 211, 238, 0.8), inset 0 0 18px rgba(34, 211, 238, 0.4);
+            transform: translateY(-2px) scale(1.03);
+        }
+        .neon-btn:active {
+            transform: translateY(1px) scale(0.98);
+        }
+
+        .glass-panel {
+            background: rgba(9, 13, 26, 0.82);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(56, 189, 248, 0.25);
+            box-shadow: 0 20px 50px rgba(0, 0, 0, 0.8), inset 0 0 30px rgba(34, 211, 238, 0.06);
+        }
+
+        @keyframes pulseSlow {
+            0%, 100% { opacity: 1; transform: scale(1); }
+            50% { opacity: 0.85; transform: scale(1.02); }
+        }
+        .animate-pulse-slow {
+            animation: pulseSlow 3s infinite ease-in-out;
+        }
+    </style>
+</head>
+<body class="overlay-active">
+
+    <!-- Main Game Canvas -->
+    <canvas id="gameCanvas"></canvas>
+
+    <!-- Live Top HUD Bar (Visible during gameplay) -->
+    <div id="hud" class="fixed top-0 left-0 right-0 p-3 sm:p-5 flex justify-between items-start pointer-events-none z-10 opacity-0 transition-opacity duration-300">
+        <!-- Score & Multiplier -->
+        <div class="flex flex-col gap-1">
+            <div class="flex items-baseline gap-3">
+                <span id="hudScore" class="font-display text-2xl sm:text-4xl font-black text-cyan-300 neon-text-cyan tracking-wider">0</span>
+                <span id="hudMultiplier" class="font-display text-sm sm:text-lg font-bold px-2 py-0.5 rounded bg-amber-500/20 border border-amber-400/60 text-amber-300 neon-text-amber transition-transform duration-150">1.0x</span>
+            </div>
+            <div class="flex items-center gap-3 text-xs sm:text-sm text-slate-400 font-medium">
+                <span>BEST: <strong id="hudHighScore" class="text-slate-200 font-display">0</strong></span>
+                <span>•</span>
+                <span>TIME: <strong id="hudTime" class="text-slate-200 font-display">0.0s</strong></span>
+            </div>
+        </div>
+
+        <!-- Status Badges & Mute Toggle -->
+        <div class="flex items-center gap-2 sm:gap-3">
+            <!-- Active Shield Status -->
+            <div id="shieldBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-sky-500/20 border border-sky-400 text-sky-300 text-xs sm:text-sm font-bold shadow-[0_0_15px_rgba(56,189,248,0.5)]">
+                <svg class="w-4 h-4 text-sky-400" fill="currentColor" viewBox="0 0 24 24"><path d="M12 2L4 5v6.09c0 5.05 3.41 9.76 8 10.91 4.59-1.15 8-5.86 8-10.91V5l-8-3z"/></svg>
+                <span>SHIELD ACTIVE</span>
+            </div>
+
+            <!-- Active Slow-Mo Status -->
+            <div id="slowMoBadge" class="hidden items-center gap-1.5 px-3 py-1.5 rounded-full bg-purple-500/20 border border-purple-400 text-purple-300 text-xs sm:text-sm font-bold shadow-[0_0_15px_rgba(192,132,252,0.5)]">
+                <svg class="w-4 h-4 text-purple-400 animate-spin" fill="none" stroke="currentColor" stroke-width="2.5" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 3"/></svg>
+                <span>TIME DILATION</span>
+            </div>
+
+            <!-- Sound Mute/Unmute Button -->
+            <button id="muteBtn" aria-label="Toggle Sound" class="pointer-events-auto p-2.5 sm:p-3 rounded-xl glass-panel text-cyan-300 hover:text-white hover:border-cyan-400 transition cursor-pointer">
+                <svg id="iconSoundOn" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M15.536 8.464a5 5 0 010 7.072m2.828-9.9a9 9 0 010 12.728M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                </svg>
+                <svg id="iconSoundOff" class="w-5 h-5 hidden text-rose-400" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M5.586 15H4a1 1 0 01-1-1v-4a1 1 0 011-1h1.586l4.707-4.707C10.923 3.663 12 4.109 12 5v14c0 .891-1.077 1.337-1.707.707L5.586 15z"/>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M17 14l2-2m0 0l2-2m-2 2l-2-2m2 2l2 2"/>
+                </svg>
+            </button>
+        </div>
+    </div>
+
+    <!-- Start Screen Overlay -->
+    <div id="startOverlay" class="fixed inset-0 flex items-center justify-center p-4 z-20 bg-slate-950/60 backdrop-blur-sm transition-opacity duration-300">
+        <div class="glass-panel rounded-3xl p-6 sm:p-10 max-w-lg w-full text-center relative overflow-hidden">
+            <!-- Decorative top glow bar -->
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-cyan-400 via-fuchsia-500 to-amber-400"></div>
+
+            <div class="inline-block px-3 py-1 mb-3 rounded-full bg-cyan-500/10 border border-cyan-400/30 text-cyan-300 text-xs font-bold tracking-widest uppercase">
+                Cyberpunk Reflex Arena
+            </div>
+
+            <h1 class="font-display text-4xl sm:text-6xl font-black tracking-tight text-white mb-3 animate-pulse-slow">
+                NEON <span class="text-cyan-400 neon-text-cyan">DODGE</span>
+            </h1>
+
+            <p class="text-slate-300 text-sm sm:text-base mb-6 leading-relaxed">
+                Move mouse to dodge obstacles. Collect orbs for points &amp; power-ups.
+            </p>
+
+            <!-- Legend / Power-Up Guide -->
+            <div class="grid grid-cols-3 gap-2 sm:gap-3 mb-8 text-left bg-slate-900/70 p-3.5 rounded-2xl border border-slate-800">
+                <div class="flex flex-col items-center text-center p-1">
+                    <span class="w-4 h-4 rounded-full bg-amber-400 shadow-[0_0_12px_#fbbf24] mb-1.5"></span>
+                    <span class="text-xs font-bold text-amber-300">Energy Star</span>
+                    <span class="text-[11px] text-slate-400">+Points &amp; Mult</span>
+                </div>
+                <div class="flex flex-col items-center text-center p-1 border-x border-slate-800">
+                    <span class="w-4 h-4 rounded-full bg-sky-400 shadow-[0_0_12px_#38bdf8] mb-1.5"></span>
+                    <span class="text-xs font-bold text-sky-300">Aegis Shield</span>
+                    <span class="text-[11px] text-slate-400">Blocks 1 Hit</span>
+                </div>
+                <div class="flex flex-col items-center text-center p-1">
+                    <span class="w-4 h-4 rounded-full bg-purple-400 shadow-[0_0_12px_#c084fc] mb-1.5"></span>
+                    <span class="text-xs font-bold text-purple-300">EMP Pulse</span>
+                    <span class="text-[11px] text-slate-400">Clears &amp; Slows</span>
+                </div>
+            </div>
+
+            <button id="playBtn" class="neon-btn w-full py-4 px-8 rounded-2xl font-display text-lg sm:text-xl font-black tracking-wider text-white uppercase cursor-pointer">
+                PLAY
+            </button>
+
+            <p class="mt-4 text-xs text-slate-400">
+                Graze closely past hazards for <span class="text-cyan-300 font-semibold">NEAR-MISS</span> combos!
+            </p>
+        </div>
+    </div>
+
+    <!-- Game Over Overlay -->
+    <div id="gameOverOverlay" class="fixed inset-0 flex items-center justify-center p-4 z-20 bg-slate-950/75 backdrop-blur-md hidden opacity-0 transition-opacity duration-300">
+        <div class="glass-panel rounded-3xl p-6 sm:p-10 max-w-md w-full text-center relative overflow-hidden border-rose-500/40">
+            <div class="absolute top-0 left-0 right-0 h-1 bg-gradient-to-r from-rose-500 via-amber-400 to-cyan-400"></div>
+
+            <h2 class="font-display text-3xl sm:text-5xl font-black text-rose-500 neon-text-pink tracking-wide mb-2">
+                SYSTEM FAILURE
+            </h2>
+            <p id="newRecordBadge" class="hidden inline-block px-3 py-1 mb-4 rounded-full bg-amber-500/20 border border-amber-400 text-amber-300 text-xs font-bold tracking-widest uppercase neon-text-amber">
+                ★ NEW HIGH SCORE ★
+            </p>
+
+            <!-- Stats Grid -->
+            <div class="grid grid-cols-2 gap-3 my-6">
+                <div class="bg-slate-900/80 p-4 rounded-2xl border border-slate-800 col-span-2">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Final Score</div>
+                    <div id="finalScore" class="font-display text-4xl sm:text-5xl font-black text-cyan-300 neon-text-cyan">0</div>
+                </div>
+                <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">High Score</div>
+                    <div id="finalHighScore" class="font-display text-xl sm:text-2xl font-bold text-amber-300">0</div>
+                </div>
+                <div class="bg-slate-900/80 p-3.5 rounded-2xl border border-slate-800">
+                    <div class="text-xs uppercase tracking-wider text-slate-400 mb-1">Survival Time</div>
+                    <div id="finalTime" class="font-display text-xl sm:text-2xl font-bold text-white">0.0s</div>
+                </div>
+            </div>
+
+            <button id="restartBtn" class="neon-btn w-full py-4 px-8 rounded-2xl font-display text-lg sm:text-xl font-black tracking-wider text-white uppercase cursor-pointer">
+                PLAY AGAIN
+            </button>
+            <p class="mt-3 text-xs text-slate-400">
+                Press <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">SPACE</kbd> or <kbd class="px-1.5 py-0.5 bg-slate-800 rounded border border-slate-700 text-slate-300">ENTER</kbd> for instant restart
+            </p>
+        </div>
+    </div>
+
+    <script>
+        /**
+         * NEON DODGE - Complete Single-File Arcade Engine
+         * Features:
+         * - Web Audio API Procedural Synthesizer (zero external audio files)
+         * - 60fps Delta-Time Physics & Responsive Fullscreen Canvas
+         * - 5 Distinct Obstacle Archetypes (Linear, Dasher, Sweeping Laser, Homing Orb, Shockwave Ring)
+         * - 3 Collectible Power-Ups (Energy Star, Aegis Shield, EMP Slow-Mo Blast)
+         * - Near-Miss Grazing Detection & Floating Combat Text
+         * - Particle System, Cursor Ribbon Trail & Screen Shake Juice
+         */
+
+        // ==========================================
+        // 1. WEB AUDIO SYNTHESIZER (Sound Effects)
+        // ==========================================
+        class SoundEngine {
+            constructor() {
+                this.ctx = null;
+                this.muted = false;
+            }
+
+            init() {
+                if (!this.ctx) {
+                    const AudioContext = window.AudioContext || window.webkitAudioContext;
+                    if (AudioContext) {
+                        this.ctx = new AudioContext();
+                    }
+                }
+                if (this.ctx && this.ctx.state === 'suspended') {
+                    this.ctx.resume();
+                }
+            }
+
+            toggleMute() {
+                this.muted = !this.muted;
+                return this.muted;
+            }
+
+            playCollect(multiplier = 1) {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    const baseFreq = 520 + Math.min(multiplier * 45, 500);
+                    osc.frequency.setValueAtTime(baseFreq, now);
+                    osc.frequency.exponentialRampToValueAtTime(baseFreq * 1.5, now + 0.14);
+
+                    gain.gain.setValueAtTime(0.18, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.16);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.17);
+                } catch (e) {}
+            }
+
+            playShield() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'triangle';
+                    osc.frequency.setValueAtTime(300, now);
+                    osc.frequency.exponentialRampToValueAtTime(780, now + 0.25);
+
+                    gain.gain.setValueAtTime(0.22, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.28);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.3);
+                } catch (e) {}
+            }
+
+            playShieldBreak() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sawtooth';
+                    osc.frequency.setValueAtTime(480, now);
+                    osc.frequency.exponentialRampToValueAtTime(110, now + 0.25);
+
+                    gain.gain.setValueAtTime(0.24, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.26);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.28);
+                } catch (e) {}
+            }
+
+            playEMP() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(220, now);
+                    osc.frequency.exponentialRampToValueAtTime(45, now + 0.55);
+
+                    gain.gain.setValueAtTime(0.32, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.58);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.6);
+                } catch (e) {}
+            }
+
+            playNearMiss() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    const osc = this.ctx.createOscillator();
+                    const gain = this.ctx.createGain();
+                    osc.type = 'sine';
+                    osc.frequency.setValueAtTime(880, now);
+                    osc.frequency.exponentialRampToValueAtTime(1250, now + 0.08);
+
+                    gain.gain.setValueAtTime(0.09, now);
+                    gain.gain.exponentialRampToValueAtTime(0.001, now + 0.09);
+
+                    osc.connect(gain);
+                    gain.connect(this.ctx.destination);
+                    osc.start(now);
+                    osc.stop(now + 0.1);
+                } catch (e) {}
+            }
+
+            playGameOver() {
+                if (this.muted || !this.ctx) return;
+                try {
+                    const now = this.ctx.currentTime;
+                    // Low explosion bass drop + dissonant synth
+                    [150, 142].forEach((freq) => {
+                        const osc = this.ctx.createOscillator();
+                        const gain = this.ctx.createGain();
+                        osc.type = 'sawtooth';
+                        osc.frequency.setValueAtTime(freq, now);
+                        osc.frequency.exponentialRampToValueAtTime(32, now + 0.65);
+
+                        gain.gain.setValueAtTime(0.22, now);
+                        gain.gain.exponentialRampToValueAtTime(0.001, now + 0.68);
+
+                        osc.connect(gain);
+                        gain.connect(this.ctx.destination);
+                        osc.start(now);
+                        osc.stop(now + 0.7);
+                    });
+                } catch (e) {}
+            }
+        }
+
+        // ==========================================
+        // 2. GAME CONFIGURATION & STATE
+        // ==========================================
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        const sound = new SoundEngine();
+
+        // UI Elements
+        const hudEl = document.getElementById('hud');
+        const hudScoreEl = document.getElementById('hudScore');
+        const hudMultiplierEl = document.getElementById('hudMultiplier');
+        const hudHighScoreEl = document.getElementById('hudHighScore');
+        const hudTimeEl = document.getElementById('hudTime');
+        const shieldBadgeEl = document.getElementById('shieldBadge');
+        const slowMoBadgeEl = document.getElementById('slowMoBadge');
+
+        const startOverlay = document.getElementById('startOverlay');
+        const gameOverOverlay = document.getElementById('gameOverOverlay');
+        const playBtn = document.getElementById('playBtn');
+        const restartBtn = document.getElementById('restartBtn');
+        const muteBtn = document.getElementById('muteBtn');
+        const iconSoundOn = document.getElementById('iconSoundOn');
+        const iconSoundOff = document.getElementById('iconSoundOff');
+
+        const finalScoreEl = document.getElementById('finalScore');
+        const finalHighScoreEl = document.getElementById('finalHighScore');
+        const finalTimeEl = document.getElementById('finalTime');
+        const newRecordBadgeEl = document.getElementById('newRecordBadge');
+
+        // Persistent High Score
+        let highScore = 0;
+        try {
+            highScore = parseInt(localStorage.getItem('neonDodgeHighScore') || '0', 10) || 0;
+        } catch (e) {}
+        hudHighScoreEl.textContent = highScore.toLocaleString();
+
+        // Game State Machine
+        const STATE = {
+            MENU: 'MENU',
+            PLAYING: 'PLAYING',
+            GAMEOVER: 'GAMEOVER'
+        };
+
+        let gameState = STATE.MENU;
+        let width = window.innerWidth;
+        let height = window.innerHeight;
+        let dpr = Math.min(window.devicePixelRatio || 1, 2);
+
+        // Gameplay Metrics
+        let score = 0;
+        let multiplier = 1.0;
+        let survivalTime = 0;
+        let lastFrameTime = 0;
+        let gridOffset = 0;
+
+        // Juice & Effects State
+        let shakeTime = 0;
+        let shakeIntensity = 0;
+        let slowMoTimer = 0;
+        let hitStopTimer = 0;
+        let empWaves = [];
+
+        // Player Object
+        const player = {
+            x: width / 2,
+            y: height / 2,
+            targetX: width / 2,
+            targetY: height / 2,
+            radius: 11,
+            hasShield: false,
+            invulnTimer: 0,
+            trail: []
+        };
+
+        // Entity Arrays
+        let obstacles = [];
+        let collectibles = [];
+        let particles = [];
+        let floatingTexts = [];
+
+        // Spawner Timers
+        let obstacleSpawnTimer = 0;
+        let collectibleSpawnTimer = 1.5;
+
+        // ==========================================
+        // 3. CANVAS RESIZE & INPUT HANDLING
+        // ==========================================
+        function resizeCanvas() {
+            width = window.innerWidth;
+            height = window.innerHeight;
+            dpr = Math.min(window.devicePixelRatio || 1, 2);
+            canvas.width = width * dpr;
+            canvas.height = height * dpr;
+            ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+            if (gameState === STATE.MENU) {
+                player.x = width / 2;
+                player.y = height / 2;
+                player.targetX = width / 2;
+                player.targetY = height / 2;
+            } else {
+                player.targetX = Math.max(player.radius, Math.min(width - player.radius, player.targetX));
+                player.targetY = Math.max(player.radius, Math.min(height - player.radius, player.targetY));
+            }
+        }
+        window.addEventListener('resize', resizeCanvas);
+        resizeCanvas();
+
+        // Pointer / Mouse / Touch Tracking
+        function updatePointerPosition(clientX, clientY) {
+            player.targetX = Math.max(player.radius, Math.min(width - player.radius, clientX));
+            player.targetY = Math.max(player.radius, Math.min(height - player.radius, clientY));
+        }
+
+        window.addEventListener('mousemove', (e) => {
+            updatePointerPosition(e.clientX, e.clientY);
+        });
+
+        window.addEventListener('touchstart', (e) => {
+            if (e.touches.length > 0) {
+                updatePointerPosition(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        window.addEventListener('touchmove', (e) => {
+            if (e.touches.length > 0) {
+                updatePointerPosition(e.touches[0].clientX, e.touches[0].clientY);
+            }
+        }, { passive: true });
+
+        // Keyboard Shortcuts (Space or Enter to Play/Restart)
+        window.addEventListener('keydown', (e) => {
+            if (e.code === 'Space' || e.code === 'Enter') {
+                if (gameState === STATE.MENU || gameState === STATE.GAMEOVER) {
+                    e.preventDefault();
+                    startGame();
+                }
+            }
+        });
+
+        // UI Button Listeners
+        playBtn.addEventListener('click', () => startGame());
+        restartBtn.addEventListener('click', () => startGame());
+        muteBtn.addEventListener('click', (e) => {
+            e.stopPropagation();
+            sound.init();
+            const isMuted = sound.toggleMute();
+            iconSoundOn.classList.toggle('hidden', isMuted);
+            iconSoundOff.classList.toggle('hidden', !isMuted);
+        });
+
+        // ==========================================
+        // 4. GAME LIFECYCLE FUNCTIONS
+        // ==========================================
+        function startGame() {
+            sound.init();
+            gameState = STATE.PLAYING;
+            document.body.classList.remove('overlay-active');
+
+            // Hide overlays, show HUD
+            startOverlay.classList.add('hidden');
+            gameOverOverlay.classList.add('hidden', 'opacity-0');
+            hudEl.classList.remove('opacity-0');
+
+            // Reset stats
+            score = 0;
+            multiplier = 1.0;
+            survivalTime = 0;
+            shakeTime = 0;
+            slowMoTimer = 0;
+            hitStopTimer = 0;
+
+            // Reset player
+            player.x = player.targetX;
+            player.y = player.targetY;
+            player.hasShield = false;
+            player.invulnTimer = 0.8; // Brief grace period on start
+            player.trail = [];
+
+            // Clear entities
+            obstacles = [];
+            collectibles = [];
+            particles = [];
+            floatingTexts = [];
+            empWaves = [];
+
+            // Reset spawners
+            obstacleSpawnTimer = 0.3;
+            collectibleSpawnTimer = 1.2;
+
+            // Spawn initial friendly star nearby
+            spawnCollectible('star');
+            updateHUD();
+        }
+
+        function triggerGameOver() {
+            gameState = STATE.GAMEOVER;
+            document.body.classList.add('overlay-active');
+            sound.playGameOver();
+
+            triggerShake(0.45, 18);
+            spawnExplosion(player.x, player.y, '#22d3ee', 45);
+            spawnExplosion(player.x, player.y, '#f43f5e', 35);
+
+            const roundedScore = Math.floor(score);
+            let isNewRecord = false;
+            if (roundedScore > highScore) {
+                highScore = roundedScore;
+                isNewRecord = true;
+                try {
+                    localStorage.setItem('neonDodgeHighScore', highScore.toString());
+                } catch (e) {}
+            }
+
+            // Populate Game Over UI
+            finalScoreEl.textContent = roundedScore.toLocaleString();
+            finalHighScoreEl.textContent = highScore.toLocaleString();
+            finalTimeEl.textContent = survivalTime.toFixed(1) + 's';
+            newRecordBadgeEl.classList.toggle('hidden', !isNewRecord);
+
+            hudEl.classList.add('opacity-0');
+            gameOverOverlay.classList.remove('hidden');
+            requestAnimationFrame(() => {
+                gameOverOverlay.classList.remove('opacity-0');
+            });
+        }
+
+        function triggerShake(duration, intensity) {
+            shakeTime = Math.max(shakeTime, duration);
+            shakeIntensity = Math.max(shakeIntensity, intensity);
+        }
+
+        function addFloatingText(x, y, text, color = '#fbbf24') {
+            floatingTexts.push({
+                x,
+                y,
+                text,
+                color,
+                life: 1.0,
+                vy: -55
+            });
+        }
+
+        function spawnExplosion(x, y, color, count = 20) {
+            for (let i = 0; i < count; i++) {
+                const angle = Math.random() * Math.PI * 2;
+                const speed = 60 + Math.random() * 260;
+                particles.push({
+                    x,
+                    y,
+                    vx: Math.cos(angle) * speed,
+                    vy: Math.sin(angle) * speed,
+                    size: 2 + Math.random() * 3.5,
+                    color,
+                    life: 0.45 + Math.random() * 0.45,
+                    maxLife: 0.9
+                });
+            }
+        }
+
+        // ==========================================
+        // 5. OBSTACLE & POWER-UP SPAWNERS
+        // ==========================================
+        function getEdgeSpawnPoint(margin = 30) {
+            const side = Math.floor(Math.random() * 4);
+            let x, y;
+            if (side === 0) { // Top
+                x = Math.random() * width;
+                y = -margin;
+            } else if (side === 1) { // Right
+                x = width + margin;
+                y = Math.random() * height;
+            } else if (side === 2) { // Bottom
+                x = Math.random() * width;
+                y = height + margin;
+            } else { // Left
+                x = -margin;
+                y = Math.random() * height;
+            }
+            return { x, y };
+        }
+
+        function spawnObstacle() {
+            // Difficulty factor smoothly increases over time (0 -> 1+)
+            const difficulty = Math.min(survivalTime / 65, 1.5);
+            const baseSpeed = 190 + difficulty * 180;
+
+            // Choose archetype based on elapsed survival time
+            const availableTypes = ['linear'];
+            if (survivalTime > 4) availableTypes.push('dasher');
+            if (survivalTime > 9) availableTypes.push('homing');
+            if (survivalTime > 14) availableTypes.push('laser');
+            if (survivalTime > 20) availableTypes.push('shockwave');
+
+            const type = availableTypes[Math.floor(Math.random() * availableTypes.length)];
+            const spawn = getEdgeSpawnPoint(35);
+
+            // Aim generally toward player with slight angular spread
+            const aimSpread = (Math.random() - 0.5) * 0.65;
+            const angleToPlayer = Math.atan2(player.y - spawn.y, player.x - spawn.x) + aimSpread;
+
+            if (type === 'linear') {
+                // Fast glowing crimson dart/orb
+                const speed = baseSpeed * (0.95 + Math.random() * 0.35);
+                obstacles.push({
+                    type: 'linear',
+                    x: spawn.x,
+                    y: spawn.y,
+                    vx: Math.cos(angleToPlayer) * speed,
+                    vy: Math.sin(angleToPlayer) * speed,
+                    radius: 10 + Math.random() * 6,
+                    color: '#f43f5e',
+                    grazed: false
+                });
+            } else if (type === 'dasher') {
+                // Amber-orange accelerating spike that charges up then rockets forward
+                obstacles.push({
+                    type: 'dasher',
+                    x: spawn.x,
+                    y: spawn.y,
+                    angle: angleToPlayer,
+                    speed: baseSpeed * 0.45,
+                    maxSpeed: baseSpeed * 2.1,
+                    chargeTimer: 0.75,
+                    radius: 12,
+                    color: '#fb923c',
+                    grazed: false
+                });
+            } else if (type === 'homing') {
+                // Magenta seeker orb that curves toward player for a limited lifetime
+                obstacles.push({
+                    type: 'homing',
+                    x: spawn.x,
+                    y: spawn.y,
+                    angle: angleToPlayer,
+                    speed: baseSpeed * 0.85,
+                    turnRate: 2.1 + difficulty * 0.6,
+                    life: 5.5,
+                    radius: 11,
+                    color: '#e879f9',
+                    grazed: false
+                });
+            } else if (type === 'laser') {
+                // Rotating dual-beam neon bar drifting across the arena
+                const driftSpeed = baseSpeed * 0.55;
+                obstacles.push({
+                    type: 'laser',
+                    x: spawn.x,
+                    y: spawn.y,
+                    vx: Math.cos(angleToPlayer) * driftSpeed,
+                    vy: Math.sin(angleToPlayer) * driftSpeed,
+                    length: 110 + Math.random() * 60,
+                    thickness: 7,
+                    angle: Math.random() * Math.PI,
+                    rotSpeed: (Math.random() < 0.5 ? -1 : 1) * (1.6 + difficulty * 0.8),
+                    color: '#ff2a85',
+                    grazed: false
+                });
+            } else if (type === 'shockwave') {
+                // Expanding pulse ring spawned safely away from player
+                let sx = Math.random() * (width - 160) + 80;
+                let sy = Math.random() * (height - 160) + 80;
+                if (Math.hypot(sx - player.x, sy - player.y) < 170) {
+                    sx = width - sx;
+                    sy = height - sy;
+                }
+                obstacles.push({
+                    type: 'shockwave',
+                    x: sx,
+                    y: sy,
+                    radius: 12,
+                    maxRadius: 165 + Math.random() * 65,
+                    expandSpeed: 95 + difficulty * 35,
+                    color: '#38bdf8',
+                    grazed: false
+                });
+            }
+        }
+
+        function spawnCollectible(forcedType = null) {
+            const margin = 70;
+            const x = margin + Math.random() * Math.max(100, width - margin * 2);
+            const y = margin + Math.random() * Math.max(100, height - margin * 2);
+
+            let type = forcedType;
+            if (!type) {
+                const roll = Math.random();
+                if (roll < 0.68) type = 'star';
+                else if (roll < 0.86) type = 'shield';
+                else type = 'emp';
+            }
+
+            collectibles.push({
+                type,
+                x,
+                y,
+                radius: type === 'star' ? 12 : 14,
+                pulse: Math.random() * Math.PI * 2,
+                life: 11.0
+            });
+        }
+
+        // ==========================================
+        // 6. COLLISION & NEAR-MISS HELPERS
+        // ==========================================
+        function distToSegment(px, py, x1, y1, x2, y2) {
+            const l2 = (x2 - x1) ** 2 + (y2 - y1) ** 2;
+            if (l2 === 0) return Math.hypot(px - x1, py - y1);
+            let t = ((px - x1) * (x2 - x1) + (py - y1) * (y2 - y1)) / l2;
+            t = Math.max(0, Math.min(1, t));
+            return Math.hypot(px - (x1 + t * (x2 - x1)), py - (y1 + t * (y2 - y1)));
+        }
+
+        function handlePlayerHit(obstacleIndex) {
+            if (player.invulnTimer > 0) return;
+
+            if (player.hasShield) {
+                // Consume shield and blast away nearby threats
+                player.hasShield = false;
+                player.invulnTimer = 1.1;
+                sound.playShieldBreak();
+                triggerShake(0.28, 12);
+                spawnExplosion(player.x, player.y, '#38bdf8', 30);
+                addFloatingText(player.x, player.y - 22, 'SHIELD BROKEN!', '#38bdf8');
+                empWaves.push({ x: player.x, y: player.y, radius: 15, maxRadius: 220, alpha: 1, color: '#38bdf8' });
+
+                if (obstacleIndex >= 0 && obstacles[obstacleIndex]) {
+                    obstacles.splice(obstacleIndex, 1);
+                }
+                updateHUD();
+            } else {
+                triggerGameOver();
+            }
+        }
+
+        function triggerEMPBurst(x, y) {
+            sound.playEMP();
+            slowMoTimer = 3.5;
+            triggerShake(0.25, 10);
+            empWaves.push({ x, y, radius: 10, maxRadius: Math.max(width, height) * 0.55, alpha: 1, color: '#c084fc' });
+
+            // Destroy obstacles within 340px radius for huge bonus points
+            const blastRadius = 340;
+            let clearedCount = 0;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const ob = obstacles[i];
+                if (Math.hypot(ob.x - x, ob.y - y) <= blastRadius) {
+                    spawnExplosion(ob.x, ob.y, ob.color, 14);
+                    obstacles.splice(i, 1);
+                    clearedCount++;
+                }
+            }
+
+            const bonus = (150 + clearedCount * 50) * multiplier;
+            score += bonus;
+            addFloatingText(x, y - 24, `EMP BLAST! +${Math.round(bonus)}`, '#c084fc');
+        }
+
+        // ==========================================
+        // 7. MAIN SIMULATION UPDATE LOOP
+        // ==========================================
+        function update(rawDt) {
+            // Clamp delta time to prevent huge jumps on tab switch
+            const dt = Math.min(rawDt, 0.05);
+
+            // Animated background grid scroll
+            gridOffset = (gridOffset + dt * 28) % 50;
+
+            // Update screen shake
+            if (shakeTime > 0) {
+                shakeTime = Math.max(0, shakeTime - dt);
+            }
+
+            // Update EMP shockwave visuals
+            for (let i = empWaves.length - 1; i >= 0; i--) {
+                const w = empWaves[i];
+                w.radius += dt * 780;
+                w.alpha = 1 - w.radius / w.maxRadius;
+                if (w.alpha <= 0) empWaves.splice(i, 1);
+            }
+
+            // Update particles
+            for (let i = particles.length - 1; i >= 0; i--) {
+                const p = particles[i];
+                p.x += p.vx * dt;
+                p.y += p.vy * dt;
+                p.vx *= 0.96;
+                p.vy *= 0.96;
+                p.life -= dt;
+                if (p.life <= 0) particles.splice(i, 1);
+            }
+
+            // Update floating texts
+            for (let i = floatingTexts.length - 1; i >= 0; i--) {
+                const ft = floatingTexts[i];
+                ft.y += ft.vy * dt;
+                ft.life -= dt * 1.15;
+                if (ft.life <= 0) floatingTexts.splice(i, 1);
+            }
+
+            // Ambient background particles during Menu / GameOver
+            if (gameState !== STATE.PLAYING) {
+                if (Math.random() < 0.25) {
+                    particles.push({
+                        x: Math.random() * width,
+                        y: height + 10,
+                        vx: (Math.random() - 0.5) * 30,
+                        vy: -40 - Math.random() * 60,
+                        size: 1.5 + Math.random() * 2,
+                        color: Math.random() < 0.5 ? '#22d3ee' : '#f43f5e',
+                        life: 3.5,
+                        maxLife: 3.5
+                    });
+                }
+                return;
+            }
+
+            // --- ACTIVE GAMEPLAY UPDATE ---
+            survivalTime += dt;
+            score += dt * 25 * multiplier;
+
+            if (player.invulnTimer > 0) {
+                player.invulnTimer = Math.max(0, player.invulnTimer - dt);
+            }
+
+            // Time dilation factor when EMP Slow-Mo is active
+            let worldTimeScale = 1.0;
+            if (slowMoTimer > 0) {
+                slowMoTimer = Math.max(0, slowMoTimer - dt);
+                worldTimeScale = 0.42;
+            }
+            const worldDt = dt * worldTimeScale;
+
+            // Smooth snappy player cursor tracking (unaffected by slow-mo so player feels ultra-fast!)
+            const lerpFactor = 1 - Math.pow(0.0001, dt);
+            player.x += (player.targetX - player.x) * lerpFactor;
+            player.y += (player.targetY - player.y) * lerpFactor;
+
+            // Record cursor trail
+            player.trail.push({ x: player.x, y: player.y, life: 1.0 });
+            if (player.trail.length > 22) player.trail.shift();
+            for (let t of player.trail) {
+                t.life -= dt * 3.8;
+            }
+            player.trail = player.trail.filter(t => t.life > 0);
+
+            // Dynamic Spawning (Ramps up smoothly over time)
+            const difficulty = Math.min(survivalTime / 60, 1.6);
+            const spawnInterval = Math.max(0.22, 0.78 - difficulty * 0.36);
+
+            obstacleSpawnTimer -= worldDt;
+            if (obstacleSpawnTimer <= 0) {
+                spawnObstacle();
+                // Occasionally spawn a paired hazard at higher difficulty
+                if (survivalTime > 18 && Math.random() < 0.28) {
+                    spawnObstacle();
+                }
+                obstacleSpawnTimer = spawnInterval;
+            }
+
+            collectibleSpawnTimer -= dt;
+            if (collectibleSpawnTimer <= 0) {
+                if (collectibles.length < 4) {
+                    spawnCollectible();
+                }
+                collectibleSpawnTimer = 2.6 + Math.random() * 1.4;
+            }
+
+            // Update Collectibles & Check Pickup
+            for (let i = collectibles.length - 1; i >= 0; i--) {
+                const c = collectibles[i];
+                c.pulse += dt * 5;
+                c.life -= dt;
+                if (c.life <= 0) {
+                    collectibles.splice(i, 1);
+                    continue;
+                }
+
+                // Slight magnetic pull when player gets close
+                const dist = Math.hypot(player.x - c.x, player.y - c.y);
+                if (dist < 95) {
+                    c.x += ((player.x - c.x) / dist) * 180 * dt;
+                    c.y += ((player.y - c.y) / dist) * 180 * dt;
+                }
+
+                if (dist < player.radius + c.radius + 4) {
+                    if (c.type === 'star') {
+                        multiplier = Math.min(10.0, +(multiplier + 0.5).toFixed(1));
+                        const pts = Math.round(100 * multiplier);
+                        score += pts;
+                        sound.playCollect(multiplier);
+                        spawnExplosion(c.x, c.y, '#fbbf24', 16);
+                        addFloatingText(c.x, c.y - 16, `+${pts} (${multiplier.toFixed(1)}x)`, '#fbbf24');
+                    } else if (c.type === 'shield') {
+                        player.hasShield = true;
+                        score += Math.round(75 * multiplier);
+                        sound.playShield();
+                        spawnExplosion(c.x, c.y, '#38bdf8', 20);
+                        addFloatingText(c.x, c.y - 16, 'AEGIS SHIELD!', '#38bdf8');
+                    } else if (c.type === 'emp') {
+                        triggerEMPBurst(c.x, c.y);
+                    }
+                    collectibles.splice(i, 1);
+                }
+            }
+
+            // Update Obstacles, Collision & Near-Miss Grazing
+            const nearMissBuffer = 24;
+            for (let i = obstacles.length - 1; i >= 0; i--) {
+                const ob = obstacles[i];
+
+                if (ob.type === 'linear') {
+                    ob.x += ob.vx * worldDt;
+                    ob.y += ob.vy * worldDt;
+                } else if (ob.type === 'dasher') {
+                    if (ob.chargeTimer > 0) {
+                        ob.chargeTimer -= worldDt;
+                        // Track player slightly while charging
+                        ob.angle = Math.atan2(player.y - ob.y, player.x - ob.x);
+                        ob.x += Math.cos(ob.angle) * (ob.speed * 0.35) * worldDt;
+                        ob.y += Math.sin(ob.angle) * (ob.speed * 0.35) * worldDt;
+                    } else {
+                        ob.speed = Math.min(ob.maxSpeed, ob.speed + 680 * worldDt);
+                        ob.x += Math.cos(ob.angle) * ob.speed * worldDt;
+                        ob.y += Math.sin(ob.angle) * ob.speed * worldDt;
+                    }
+                } else if (ob.type === 'homing') {
+                    ob.life -= worldDt;
+                    if (ob.life > 1.2) {
+                        const desired = Math.atan2(player.y - ob.y, player.x - ob.x);
+                        let diff = desired - ob.angle;
+                        while (diff > Math.PI) diff -= Math.PI * 2;
+                        while (diff < -Math.PI) diff += Math.PI * 2;
+                        ob.angle += Math.sign(diff) * Math.min(Math.abs(diff), ob.turnRate * worldDt);
+                    }
+                    ob.x += Math.cos(ob.angle) * ob.speed * worldDt;
+                    ob.y += Math.sin(ob.angle) * ob.speed * worldDt;
+                    if (ob.life <= 0) {
+                        spawnExplosion(ob.x, ob.y, ob.color, 10);
+                        obstacles.splice(i, 1);
+                        continue;
+                    }
+                } else if (ob.type === 'laser') {
+                    ob.x += ob.vx * worldDt;
+                    ob.y += ob.vy * worldDt;
+                    ob.angle += ob.rotSpeed * worldDt;
+                } else if (ob.type === 'shockwave') {
+                    ob.radius += ob.expandSpeed * worldDt;
+                    if (ob.radius >= ob.maxRadius) {
+                        obstacles.splice(i, 1);
+                        continue;
+                    }
+                }
+
+                // Despawn far off-screen obstacles
+                const pad = 180;
+                if (ob.type !== 'shockwave' && (ob.x < -pad || ob.x > width + pad || ob.y < -pad || ob.y > height + pad)) {
+                    obstacles.splice(i, 1);
+                    continue;
+                }
+
+                // Collision & Near-Miss Check
+                let dist = Infinity;
+                let hit = false;
+
+                if (ob.type === 'laser') {
+                    const halfLen = ob.length / 2;
+                    const dx = Math.cos(ob.angle) * halfLen;
+                    const dy = Math.sin(ob.angle) * halfLen;
+                    dist = distToSegment(player.x, player.y, ob.x - dx, ob.y - dy, ob.x + dx, ob.y + dy);
+                    hit = dist < (player.radius + ob.thickness * 0.5);
+                } else if (ob.type === 'shockwave') {
+                    // Ring perimeter collision (hollow inside!)
+                    const ringThickness = 6;
+                    dist = Math.abs(Math.hypot(player.x - ob.x, player.y - ob.y) - ob.radius);
+                    hit = dist < (player.radius + ringThickness * 0.5);
+                } else {
+                    dist = Math.hypot(player.x - ob.x, player.y - ob.y);
+                    hit = dist < (player.radius + ob.radius - 2);
+                }
+
+                if (hit) {
+                    handlePlayerHit(i);
+                    if (gameState !== STATE.PLAYING) return;
+                } else if (!ob.grazed && dist < (player.radius + (ob.radius || 8) + nearMissBuffer)) {
+                    // Near-miss grazing bonus!
+                    ob.grazed = true;
+                    const grazeBonus = Math.round(40 * multiplier);
+                    score += grazeBonus;
+                    sound.playNearMiss();
+                    addFloatingText(player.x, player.y - 24, `NEAR MISS +${grazeBonus}`, '#22d3ee');
+                    spawnExplosion((player.x + ob.x) / 2, (player.y + ob.y) / 2, '#22d3ee', 6);
+                }
+            }
+
+            updateHUD();
+        }
+
+        function updateHUD() {
+            const displayScore = Math.floor(score);
+            hudScoreEl.textContent = displayScore.toLocaleString();
+            hudMultiplierEl.textContent = multiplier.toFixed(1) + 'x';
+            hudTimeEl.textContent = survivalTime.toFixed(1) + 's';
+
+            if (displayScore > highScore) {
+                hudHighScoreEl.textContent = displayScore.toLocaleString();
+            }
+
+            if (player.hasShield) {
+                shieldBadgeEl.classList.remove('hidden');
+                shieldBadgeEl.classList.add('flex');
+            } else {
+                shieldBadgeEl.classList.add('hidden');
+                shieldBadgeEl.classList.remove('flex');
+            }
+
+            if (slowMoTimer > 0) {
+                slowMoBadgeEl.classList.remove('hidden');
+                slowMoBadgeEl.classList.add('flex');
+            } else {
+                slowMoBadgeEl.classList.add('hidden');
+                slowMoBadgeEl.classList.remove('flex');
+            }
+        }
+
+        // ==========================================
+        // 8. RENDERING PIPELINE (Neon Cyberpunk)
+        // ==========================================
+        function drawBackgroundGrid() {
+            // Deep space radial vignette
+            const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 50, width / 2, height / 2, Math.max(width, height) * 0.75);
+            bgGrad.addColorStop(0, slowMoTimer > 0 ? '#130b29' : '#0b1124');
+            bgGrad.addColorStop(1, '#04060c');
+            ctx.fillStyle = bgGrad;
+            ctx.fillRect(0, 0, width, height);
+
+            // Subtle animated cyberpunk grid
+            const gridSize = 50;
+            ctx.strokeStyle = slowMoTimer > 0 ? 'rgba(192, 132, 252, 0.08)' : 'rgba(34, 211, 238, 0.06)';
+            ctx.lineWidth = 1;
+
+            ctx.beginPath();
+            for (let x = gridOffset; x < width; x += gridSize) {
+                ctx.moveTo(x, 0);
+                ctx.lineTo(x, height);
+            }
+            for (let y = gridOffset; y < height; y += gridSize) {
+                ctx.moveTo(0, y);
+                ctx.lineTo(width, y);
+            }
+            ctx.stroke();
+        }
+
+        function drawCollectibles() {
+            for (const c of collectibles) {
+                const pulseScale = 1 + Math.sin(c.pulse) * 0.16;
+                ctx.save();
+                ctx.translate(c.x, c.y);
+                ctx.scale(pulseScale, pulseScale);
+
+                if (c.type === 'star') {
+                    // Rotating 4-point neon energy star
+                    ctx.rotate(c.pulse * 0.5);
+                    ctx.shadowColor = '#fbbf24';
+                    ctx.shadowBlur = 18;
+                    ctx.fillStyle = '#fde047';
+                    ctx.beginPath();
+                    const spikes = 4;
+                    const outerR = c.radius;
+                    const innerR = c.radius * 0.42;
+                    for (let i = 0; i < spikes * 2; i++) {
+                        const r = i % 2 === 0 ? outerR : innerR;
+                        const a = (i * Math.PI) / spikes;
+                        if (i === 0) ctx.moveTo(Math.cos(a) * r, Math.sin(a) * r);
+                        else ctx.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+                    }
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (c.type === 'shield') {
+                    // Cyan-Blue Aegis Shield Orb
+                    ctx.shadowColor = '#38bdf8';
+                    ctx.shadowBlur = 18;
+                    ctx.strokeStyle = '#38bdf8';
+                    ctx.lineWidth = 2.5;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, c.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+
+                    ctx.fillStyle = 'rgba(56, 189, 248, 0.35)';
+                    ctx.fill();
+
+                    ctx.fillStyle = '#e0f2fe';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, c.radius * 0.45, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (c.type === 'emp') {
+                    // Purple EMP Core
+                    ctx.shadowColor = '#c084fc';
+                    ctx.shadowBlur = 20;
+                    ctx.fillStyle = '#c084fc';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, c.radius * 0.75, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#f3e8ff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, c.radius * 1.15, c.pulse, c.pulse + Math.PI * 1.3);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawObstacles() {
+            for (const ob of obstacles) {
+                ctx.save();
+                ctx.shadowColor = ob.color;
+                ctx.shadowBlur = 15;
+
+                if (ob.type === 'linear') {
+                    // Sleek directional neon projectile
+                    const angle = Math.atan2(ob.vy, ob.vx);
+                    ctx.translate(ob.x, ob.y);
+                    ctx.rotate(angle);
+
+                    ctx.fillStyle = ob.color;
+                    ctx.beginPath();
+                    ctx.moveTo(ob.radius * 1.4, 0);
+                    ctx.lineTo(-ob.radius, -ob.radius * 0.85);
+                    ctx.lineTo(-ob.radius * 0.5, 0);
+                    ctx.lineTo(-ob.radius, ob.radius * 0.85);
+                    ctx.closePath();
+                    ctx.fill();
+
+                    // Hot white core
+                    ctx.fillStyle = '#ffe4e6';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ob.radius * 0.35, 0, Math.PI * 2);
+                    ctx.fill();
+                } else if (ob.type === 'dasher') {
+                    ctx.translate(ob.x, ob.y);
+                    ctx.rotate(ob.angle);
+
+                    // Telegraph laser sightline while charging
+                    if (ob.chargeTimer > 0) {
+                        ctx.strokeStyle = 'rgba(251, 146, 60, 0.25)';
+                        ctx.lineWidth = 1.5;
+                        ctx.setLineDash([6, 6]);
+                        ctx.beginPath();
+                        ctx.moveTo(0, 0);
+                        ctx.lineTo(350, 0);
+                        ctx.stroke();
+                        ctx.setLineDash([]);
+                    }
+
+                    ctx.fillStyle = ob.color;
+                    ctx.beginPath();
+                    ctx.moveTo(ob.radius * 1.6, 0);
+                    ctx.lineTo(-ob.radius, -ob.radius * 0.9);
+                    ctx.lineTo(-ob.radius, ob.radius * 0.9);
+                    ctx.closePath();
+                    ctx.fill();
+                } else if (ob.type === 'homing') {
+                    ctx.translate(ob.x, ob.y);
+                    ctx.rotate(ob.angle);
+
+                    ctx.fillStyle = ob.color;
+                    ctx.beginPath();
+                    ctx.arc(0, 0, ob.radius, 0, Math.PI * 2);
+                    ctx.fill();
+
+                    ctx.strokeStyle = '#fae8ff';
+                    ctx.lineWidth = 2;
+                    ctx.beginPath();
+                    ctx.moveTo(-ob.radius * 0.4, -ob.radius * 0.5);
+                    ctx.lineTo(ob.radius * 0.7, 0);
+                    ctx.lineTo(-ob.radius * 0.4, ob.radius * 0.5);
+                    ctx.stroke();
+                } else if (ob.type === 'laser') {
+                    ctx.translate(ob.x, ob.y);
+                    ctx.rotate(ob.angle);
+                    const halfLen = ob.length / 2;
+
+                    // Outer neon beam
+                    ctx.strokeStyle = ob.color;
+                    ctx.lineWidth = ob.thickness;
+                    ctx.lineCap = 'round';
+                    ctx.beginPath();
+                    ctx.moveTo(-halfLen, 0);
+                    ctx.lineTo(halfLen, 0);
+                    ctx.stroke();
+
+                    // Inner white-hot core
+                    ctx.strokeStyle = '#ffffff';
+                    ctx.lineWidth = 2.2;
+                    ctx.beginPath();
+                    ctx.moveTo(-halfLen + 2, 0);
+                    ctx.lineTo(halfLen - 2, 0);
+                    ctx.stroke();
+
+                    // Emitter center hub
+                    ctx.fillStyle = '#0f172a';
+                    ctx.beginPath();
+                    ctx.arc(0, 0, 6, 0, Math.PI * 2);
+                    ctx.fill();
+                    ctx.strokeStyle = ob.color;
+                    ctx.lineWidth = 2;
+                    ctx.stroke();
+                } else if (ob.type === 'shockwave') {
+                    const alpha = Math.max(0, 1 - ob.radius / ob.maxRadius);
+                    ctx.strokeStyle = `rgba(56, 189, 248, ${alpha * 0.9})`;
+                    ctx.lineWidth = 4;
+                    ctx.beginPath();
+                    ctx.arc(ob.x, ob.y, ob.radius, 0, Math.PI * 2);
+                    ctx.stroke();
+                }
+
+                ctx.restore();
+            }
+        }
+
+        function drawPlayer() {
+            if (gameState !== STATE.PLAYING) return;
+
+            // Blink slightly if invulnerable
+            if (player.invulnTimer > 0 && Math.floor(player.invulnTimer * 16) % 2 === 0) {
+                ctx.globalAlpha = 0.45;
+            }
+
+            // 1. Glowing Cursor Trail
+            for (let i = 0; i < player.trail.length; i++) {
+                const pt = player.trail[i];
+                const ratio = i / player.trail.length;
+                ctx.fillStyle = `rgba(34, 211, 238, ${pt.life * 0.45})`;
+                ctx.beginPath();
+                ctx.arc(pt.x, pt.y, player.radius * ratio * 0.9, 0, Math.PI * 2);
+                ctx.fill();
+            }
+
+            // 2. Active Aegis Shield Bubble
+            if (player.hasShield) {
+                ctx.save();
+                ctx.strokeStyle = '#38bdf8';
+                ctx.shadowColor = '#38bdf8';
+                ctx.shadowBlur = 16;
+                ctx.lineWidth = 2.5;
+                ctx.beginPath();
+                ctx.arc(player.x, player.y, player.radius + 9, 0, Math.PI * 2);
+                ctx.stroke();
+
+                ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // 3. Player Core Orb
+            ctx.save();
+            ctx.shadowColor = '#22d3ee';
+            ctx.shadowBlur = 22;
+
+            ctx.fillStyle = '#06b6d4';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius, 0, Math.PI * 2);
+            ctx.fill();
+
+            // Bright inner core
+            ctx.fillStyle = '#ffffff';
+            ctx.beginPath();
+            ctx.arc(player.x, player.y, player.radius * 0.52, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.restore();
+
+            ctx.globalAlpha = 1.0;
+        }
+
+        function drawEffects() {
+            // EMP Expanding Shockwaves
+            for (const w of empWaves) {
+                ctx.save();
+                ctx.strokeStyle = w.color;
+                ctx.globalAlpha = Math.max(0, w.alpha);
+                ctx.lineWidth = 5;
+                ctx.shadowColor = w.color;
+                ctx.shadowBlur = 20;
+                ctx.beginPath();
+                ctx.arc(w.x, w.y, w.radius, 0, Math.PI * 2);
+                ctx.stroke();
+                ctx.restore();
+            }
+
+            // Explosion & Spark Particles
+            for (const p of particles) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, p.life / p.maxLife);
+                ctx.fillStyle = p.color;
+                ctx.shadowColor = p.color;
+                ctx.shadowBlur = 10;
+                ctx.beginPath();
+                ctx.arc(p.x, p.y, p.size, 0, Math.PI * 2);
+                ctx.fill();
+                ctx.restore();
+            }
+
+            // Floating Score & Near-Miss Text
+            for (const ft of floatingTexts) {
+                ctx.save();
+                ctx.globalAlpha = Math.max(0, ft.life);
+                ctx.font = '800 13px "Orbitron", sans-serif';
+                ctx.textAlign = 'center';
+                ctx.fillStyle = ft.color;
+                ctx.shadowColor = ft.color;
+                ctx.shadowBlur = 8;
+                ctx.fillText(ft.text, ft.x, ft.y);
+                ctx.restore();
+            }
+        }
+
+        function render() {
+            ctx.save();
+
+            // Apply Screen Shake offset
+            if (shakeTime > 0) {
+                const mag = shakeIntensity * (shakeTime / 0.45);
+                const sx = (Math.random() - 0.5) * mag;
+                const sy = (Math.random() - 0.5) * mag;
+                ctx.translate(sx, sy);
+            }
+
+            drawBackgroundGrid();
+            drawCollectibles();
+            drawObstacles();
+            drawPlayer();
+            drawEffects();
+
+            ctx.restore();
+        }
+
+        // ==========================================
+        // 9. REQUESTANIMATIONFRAME BOOTSTRAP
+        // ==========================================
+        function gameLoop(timestamp) {
+            if (!lastFrameTime) lastFrameTime = timestamp;
+            const rawDt = (timestamp - lastFrameTime) / 1000;
+            lastFrameTime = timestamp;
+
+            update(rawDt);
+            render();
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        window.onload = function () {
+            resizeCanvas();
+            requestAnimationFrame(gameLoop);
+        };
+    </script>
+</body>
+</html>
