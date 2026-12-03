@@ -1,0 +1,2247 @@
+<!DOCTYPE html>
+<html lang="en" class="dark">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Aether Local AI — 100% Offline Neural Companion</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter & JetBrains Mono -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet">
+    <!-- Marked.js for Markdown Rendering -->
+    <script src="https://cdn.jsdelivr.net/npm/marked/marked.min.js"></script>
+    <!-- Highlight.js for Code Syntax Highlighting -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/styles/atom-one-dark.min.css">
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/highlight.js/11.9.0/highlight.min.js"></script>
+    <!-- Lucide Icons -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <script>
+        tailwind.config = {
+            darkMode: 'class',
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                        mono: ['JetBrains Mono', 'monospace'],
+                    },
+                    colors: {
+                        deepSlate: '#090d16',
+                        panelDark: 'rgba(15, 21, 36, 0.78)',
+                        cardDark: 'rgba(23, 32, 53, 0.62)',
+                    },
+                    animation: {
+                        'aurora': 'aurora 14s ease-in-out infinite',
+                        'pulse-slow': 'pulse 6s cubic-bezier(0.4, 0, 0.6, 1) infinite',
+                        'fade-in': 'fadeIn 0.28s ease-out forwards',
+                    },
+                    keyframes: {
+                        aurora: {
+                            '0%, 100%': { transform: 'translate(0px, 0px) scale(1)' },
+                            '33%': { transform: 'translate(25px, -20px) scale(1.06)' },
+                            '66%': { transform: 'translate(-20px, 15px) scale(0.97)' },
+                        },
+                        fadeIn: {
+                            '0%': { opacity: '0', transform: 'translateY(6px)' },
+                            '100%': { opacity: '1', transform: 'translateY(0)' },
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+
+    <style>
+        /* Custom Scrollbars */
+        ::-webkit-scrollbar { width: 6px; height: 6px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.16); border-radius: 9999px; }
+        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.3); }
+
+        /* Glassmorphism Surfaces */
+        .glass-panel {
+            background: rgba(13, 19, 33, 0.82);
+            backdrop-filter: blur(20px);
+            -webkit-backdrop-filter: blur(20px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        .glass-card {
+            background: rgba(22, 31, 52, 0.62);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.08);
+        }
+
+        /* Markdown Typography & Elements */
+        .markdown-body p { margin-bottom: 0.75rem; line-height: 1.65; }
+        .markdown-body p:last-child { margin-bottom: 0; }
+        .markdown-body ul, .markdown-body ol { margin-left: 1.25rem; margin-bottom: 0.75rem; }
+        .markdown-body ul { list-style-type: disc; }
+        .markdown-body ol { list-style-type: decimal; }
+        .markdown-body li { margin-bottom: 0.3rem; }
+        .markdown-body strong { color: #f8fafc; font-weight: 600; }
+        .markdown-body em { color: #cbd5e1; }
+        .markdown-body h1, .markdown-body h2, .markdown-body h3 {
+            color: #ffffff; font-weight: 600; margin-top: 1rem; margin-bottom: 0.5rem;
+        }
+        .markdown-body h1 { font-size: 1.2rem; }
+        .markdown-body h2 { font-size: 1.08rem; }
+        .markdown-body h3 { font-size: 0.98rem; color: #38bdf8; }
+        .markdown-body code:not(pre code) {
+            background: rgba(56, 189, 248, 0.12);
+            color: #7dd3fc;
+            padding: 0.15rem 0.4rem;
+            border-radius: 0.375rem;
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.85em;
+        }
+        .markdown-body pre {
+            position: relative;
+            background: #060911 !important;
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            border-radius: 0.75rem;
+            padding: 2.3rem 1rem 1rem 1rem;
+            margin: 0.75rem 0;
+            overflow-x: auto;
+        }
+        .markdown-body pre code {
+            font-family: 'JetBrains Mono', monospace;
+            font-size: 0.83rem;
+            background: transparent !important;
+            padding: 0;
+        }
+        .markdown-body blockquote {
+            border-left: 3px solid #8b5cf6;
+            padding-left: 0.85rem;
+            color: #94a3b8;
+            font-style: italic;
+            margin: 0.75rem 0;
+            background: rgba(139, 92, 246, 0.06);
+            padding-top: 0.4rem;
+            padding-bottom: 0.4rem;
+            border-radius: 0 0.5rem 0.5rem 0;
+        }
+        .markdown-body table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 0.75rem 0;
+            font-size: 0.85rem;
+        }
+        .markdown-body th, .markdown-body td {
+            border: 1px solid rgba(255, 255, 255, 0.1);
+            padding: 0.5rem 0.75rem;
+            text-align: left;
+        }
+        .markdown-body th {
+            background: rgba(255, 255, 255, 0.05);
+            color: #f8fafc;
+            font-weight: 600;
+        }
+
+        /* Shimmer effect on active countdown bar */
+        @keyframes shimmer {
+            0% { background-position: -200% 0; }
+            100% { background-position: 200% 0; }
+        }
+        .progress-shimmer {
+            background: linear-gradient(90deg, #06b6d4 0%, #8b5cf6 50%, #06b6d4 100%);
+            background-size: 200% 100%;
+            animation: shimmer 2s linear infinite;
+        }
+    </style>
+</head>
+<body class="bg-deepSlate text-slate-200 font-sans antialiased selection:bg-cyan-500/30 selection:text-cyan-100 overflow-hidden h-screen w-screen flex relative">
+
+    <!-- Subtle Animated Ambient Aurora Background -->
+    <div class="fixed inset-0 overflow-hidden pointer-events-none z-0">
+        <div class="absolute -top-40 -left-40 w-[30rem] h-[30rem] bg-cyan-500/15 rounded-full blur-[130px] animate-aurora"></div>
+        <div class="absolute top-1/3 -right-32 w-[32rem] h-[32rem] bg-violet-600/15 rounded-full blur-[140px] animate-aurora" style="animation-delay: 4s;"></div>
+        <div class="absolute -bottom-40 left-1/4 w-[28rem] h-[28rem] bg-indigo-500/15 rounded-full blur-[130px] animate-pulse-slow"></div>
+    </div>
+
+    <!-- Mobile Sidebar Backdrop -->
+    <div id="sidebar-backdrop" onclick="toggleSidebar(false)" class="fixed inset-0 bg-black/65 backdrop-blur-sm z-20 hidden md:hidden transition-opacity"></div>
+
+    <!-- Left Sidebar: Multi-Session History & Persona Selector -->
+    <aside id="sidebar" class="fixed md:static inset-y-0 left-0 z-30 w-72 glass-panel border-r border-white/10 flex flex-col transform -translate-x-full md:translate-x-0 transition-transform duration-300 ease-in-out">
+        <!-- Brand Header -->
+        <div class="p-4 border-b border-white/10 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-9 h-9 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-violet-600 flex items-center justify-center shadow-lg shadow-cyan-500/20">
+                    <i data-lucide="cpu" class="w-5 h-5 text-white"></i>
+                </div>
+                <div>
+                    <h1 class="font-bold text-white tracking-tight text-base leading-none">Aether Local AI</h1>
+                    <span class="text-[10px] text-cyan-400 font-semibold tracking-wider uppercase">Pure JS Neural Core</span>
+                </div>
+            </div>
+            <button onclick="toggleSidebar(false)" class="md:hidden p-2 rounded-lg text-slate-400 hover:text-white hover:bg-white/10">
+                <i data-lucide="x" class="w-5 h-5"></i>
+            </button>
+        </div>
+
+        <!-- New Conversation Button -->
+        <div class="p-3">
+            <button onclick="createNewSession()" class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 text-white font-medium text-sm flex items-center justify-center gap-2 shadow-lg shadow-violet-600/20 transition-all active:scale-[0.98]">
+                <i data-lucide="plus" class="w-4 h-4"></i>
+                <span>New Conversation</span>
+            </button>
+        </div>
+
+        <!-- Saved Chat Sessions -->
+        <div class="px-3 py-1 flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wider text-slate-500">Local Sessions</span>
+            <span id="session-count-badge" class="text-[11px] bg-white/5 text-slate-400 px-2 py-0.5 rounded-full">1</span>
+        </div>
+        <div id="session-list" class="flex-1 overflow-y-auto px-3 py-2 space-y-1.5">
+            <!-- Populated dynamically -->
+        </div>
+
+        <!-- Persona Mode Switcher -->
+        <div class="p-3.5 border-t border-white/10 bg-black/25 space-y-2">
+            <label for="persona-select" class="block text-[11px] font-semibold uppercase tracking-wider text-slate-400 flex items-center gap-1.5">
+                <i data-lucide="sliders" class="w-3.5 h-3.5 text-cyan-400"></i>
+                <span>Conversation Style</span>
+            </label>
+            <select id="persona-select" onchange="updatePersona(this.value)" class="w-full bg-slate-900/95 border border-white/10 rounded-xl px-3 py-2 text-xs text-slate-200 focus:outline-none focus:border-cyan-500 transition-colors cursor-pointer">
+                <option value="friendly">Friendly Companion</option>
+                <option value="witty">Witty & Playful</option>
+                <option value="advisor">Thoughtful Advisor</option>
+            </select>
+        </div>
+    </aside>
+
+    <!-- Main Chat Workspace -->
+    <main class="flex-1 flex flex-col h-full relative z-10 min-w-0">
+        <!-- Top Header with Offline Engine Status & Memory Bank Trigger -->
+        <header class="h-16 glass-panel border-b border-white/10 px-4 md:px-6 flex items-center justify-between gap-3 shrink-0">
+            <div class="flex items-center gap-3 min-w-0">
+                <button onclick="toggleSidebar(true)" class="md:hidden p-2 rounded-xl text-slate-300 hover:bg-white/10">
+                    <i data-lucide="menu" class="w-5 h-5"></i>
+                </button>
+                <div class="min-w-0">
+                    <h2 id="current-chat-title" class="font-semibold text-white text-sm md:text-base truncate">New Conversation</h2>
+                    <div class="flex items-center gap-1.5 text-[11px] text-emerald-400 font-medium">
+                        <span class="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse"></span>
+                        <span class="truncate">Local Engine Online • 100% Offline • Ready</span>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Right Controls: Memory Bank & Clear Chat -->
+            <div class="flex items-center gap-2 shrink-0">
+                <button onclick="toggleMemoryModal(true)" title="Open Long-Term Memory Bank" class="group flex items-center gap-2 px-3 py-1.5 rounded-full bg-violet-500/15 hover:bg-violet-500/25 border border-violet-500/30 text-violet-200 text-xs font-medium transition-all cursor-pointer">
+                    <i data-lucide="brain" class="w-3.5 h-3.5 text-cyan-400 group-hover:scale-110 transition-transform"></i>
+                    <span id="memory-pill-label">Memory Bank (0)</span>
+                </button>
+
+                <button onclick="confirmClearCurrentChat()" title="Clear Current Chat Messages" class="p-2 rounded-xl text-slate-400 hover:text-rose-400 hover:bg-rose-500/10 border border-transparent hover:border-rose-500/20 transition-all">
+                    <i data-lucide="rotate-ccw" class="w-4 h-4"></i>
+                </button>
+            </div>
+        </header>
+
+        <!-- Chat Messages Viewport -->
+        <div id="chat-container" class="flex-1 overflow-y-auto px-4 md:px-8 py-6 space-y-6 scroll-smooth">
+            <!-- Empty Welcome Screen -->
+            <div id="welcome-screen" class="max-w-2xl mx-auto my-auto pt-4 md:pt-10 text-center space-y-6 animate-fade-in">
+                <div class="inline-flex items-center justify-center w-16 h-16 rounded-2xl bg-gradient-to-br from-cyan-500/20 via-indigo-500/20 to-violet-500/20 border border-white/10 shadow-xl shadow-cyan-500/10">
+                    <i data-lucide="sparkles" class="w-8 h-8 text-cyan-400"></i>
+                </div>
+                <div class="space-y-2">
+                    <h3 class="text-2xl md:text-3xl font-bold text-white tracking-tight">Instant Offline Intelligence.</h3>
+                    <p class="text-sm md:text-base text-slate-400 max-w-lg mx-auto leading-relaxed">
+                        Zero external APIs, zero connection drops, and zero training needed. I remember facts about you, track multi-turn context, write code, solve math, and reason locally in real time.
+                    </p>
+                </div>
+
+                <!-- Quick-Start Suggestion Chips -->
+                <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 text-left pt-2">
+                    <button onclick="useStarterPrompt('Hi! My name is Jordan, I live in Seattle, and I love building indie games. Remember that!')" class="glass-card hover:bg-white/10 p-4 rounded-2xl transition-all group border border-white/5 hover:border-cyan-500/40">
+                        <div class="flex items-center gap-2 text-cyan-400 font-medium text-xs mb-1">
+                            <i data-lucide="user-check" class="w-4 h-4"></i>
+                            <span>Introduce & Remember Me</span>
+                        </div>
+                        <p class="text-xs text-slate-300 group-hover:text-white transition-colors">"Hi! My name is Jordan, I live in Seattle, and I love building indie games..."</p>
+                    </button>
+
+                    <button onclick="useStarterPrompt('Write a clean JavaScript debounced search function and explain how closures make it work.')" class="glass-card hover:bg-white/10 p-4 rounded-2xl transition-all group border border-white/5 hover:border-violet-500/40">
+                        <div class="flex items-center gap-2 text-violet-400 font-medium text-xs mb-1">
+                            <i data-lucide="code-2" class="w-4 h-4"></i>
+                            <span>Write a Python or JS Function</span>
+                        </div>
+                        <p class="text-xs text-slate-300 group-hover:text-white transition-colors">"Write a clean JavaScript debounced search function and explain closures..."</p>
+                    </button>
+
+                    <button onclick="useStarterPrompt('Help me brainstorm 5 creative sci-fi game mechanics involving time manipulation.')" class="glass-card hover:bg-white/10 p-4 rounded-2xl transition-all group border border-white/5 hover:border-fuchsia-500/40">
+                        <div class="flex items-center gap-2 text-fuchsia-400 font-medium text-xs mb-1">
+                            <i data-lucide="lightbulb" class="w-4 h-4"></i>
+                            <span>Help Me Brainstorm Ideas</span>
+                        </div>
+                        <p class="text-xs text-slate-300 group-hover:text-white transition-colors">"Help me brainstorm 5 creative sci-fi game mechanics involving time..."</p>
+                    </button>
+
+                    <button onclick="useStarterPrompt('Calculate 18% of 4,250, convert 72F to Celsius, and explain how black holes bend time.')" class="glass-card hover:bg-white/10 p-4 rounded-2xl transition-all group border border-white/5 hover:border-emerald-500/40">
+                        <div class="flex items-center gap-2 text-emerald-400 font-medium text-xs mb-1">
+                            <i data-lucide="calculator" class="w-4 h-4"></i>
+                            <span>Test Math, Logic & Knowledge</span>
+                        </div>
+                        <p class="text-xs text-slate-300 group-hover:text-white transition-colors">"Calculate 18% of 4,250, convert 72F to Celsius, and explain black holes..."</p>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Conversation Messages List -->
+            <div id="messages-list" class="max-w-3xl mx-auto space-y-6 hidden"></div>
+
+            <!-- Live Countdown & Streaming Active Bubble -->
+            <div id="active-generation-wrapper" class="max-w-3xl mx-auto hidden animate-fade-in">
+                <div class="flex items-start gap-3.5">
+                    <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20 mt-0.5">
+                        <i data-lucide="cpu" class="w-4 h-4 text-white animate-spin" style="animation-duration: 4s;"></i>
+                    </div>
+                    <div class="flex-1 min-w-0 glass-card p-4 md:p-5 rounded-2xl rounded-tl-sm border border-cyan-500/30 shadow-lg shadow-cyan-950/20 space-y-3">
+                        <!-- Countdown Header Row -->
+                        <div class="flex flex-wrap items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="inline-flex h-2 w-2 rounded-full bg-cyan-400 animate-ping"></span>
+                                <span id="generation-phase-text" class="text-xs font-medium text-cyan-300">Reading what you said...</span>
+                            </div>
+                            <div class="flex items-center gap-2.5">
+                                <span id="countdown-timer-badge" class="font-mono text-xs font-semibold px-2.5 py-1 rounded-lg bg-cyan-500/15 border border-cyan-500/30 text-cyan-200">
+                                    Expected time until finish: 2.0s
+                                </span>
+                                <button type="button" onclick="skipCountdownAndStream()" class="text-[11px] font-medium px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white transition-colors flex items-center gap-1">
+                                    <i data-lucide="fast-forward" class="w-3 h-3"></i>
+                                    <span>Reply Now</span>
+                                </button>
+                            </div>
+                        </div>
+
+                        <!-- Synchronized Progress Bar -->
+                        <div class="w-full h-1.5 bg-slate-900/90 rounded-full overflow-hidden border border-white/5">
+                            <div id="countdown-progress-bar" class="h-full progress-shimmer rounded-full transition-all duration-75" style="width: 0%;"></div>
+                        </div>
+
+                        <!-- Live Streaming Output Area -->
+                        <div id="streaming-preview-body" class="hidden pt-2 border-t border-white/10 text-sm md:text-base text-slate-200 markdown-body break-words"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Bottom Message Input Dock -->
+        <div class="p-3 md:p-5 bg-gradient-to-t from-deepSlate via-deepSlate/95 to-transparent shrink-0">
+            <div class="max-w-3xl mx-auto">
+                <form id="chat-form" onsubmit="handleSendMessage(event)" class="relative glass-panel rounded-2xl border border-white/15 focus-within:border-cyan-500/60 focus-within:shadow-[0_0_25px_rgba(6,182,212,0.16)] transition-all flex items-end p-2 gap-2">
+                    <textarea
+                        id="user-input"
+                        rows="1"
+                        placeholder="Ask anything, share facts to remember, or request code..."
+                        class="w-full bg-transparent text-slate-100 placeholder-slate-500 text-sm md:text-base px-3 py-2.5 max-h-40 resize-none focus:outline-none leading-relaxed"
+                        onkeydown="handleInputKeydown(event)"
+                        oninput="autoResizeTextarea(this)"
+                    ></textarea>
+                    <button
+                        type="submit"
+                        id="send-btn"
+                        class="p-3 rounded-xl bg-gradient-to-r from-cyan-600 to-violet-600 hover:from-cyan-500 hover:to-violet-500 disabled:opacity-40 disabled:cursor-not-allowed text-white shadow-lg shadow-cyan-600/25 transition-all shrink-0 active:scale-95"
+                        title="Send Message"
+                    >
+                        <i data-lucide="arrow-up" class="w-5 h-5"></i>
+                    </button>
+                </form>
+                <div class="flex items-center justify-between px-2 mt-2 text-[11px] text-slate-500">
+                    <span><kbd class="px-1.5 py-0.5 bg-white/5 rounded text-slate-400 font-mono">Enter</kbd> to send • <kbd class="px-1.5 py-0.5 bg-white/5 rounded text-slate-400 font-mono">Shift+Enter</kbd> for newline</span>
+                    <span class="flex items-center gap-1 text-slate-400">
+                        <i data-lucide="shield-check" class="w-3.5 h-3.5 text-emerald-400"></i> 100% Private Local Storage
+                    </span>
+                </div>
+            </div>
+        </div>
+    </main>
+
+    <!-- Interactive Memory Bank Modal -->
+    <div id="memory-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-md animate-fade-in">
+        <div class="glass-panel border border-white/15 rounded-3xl max-w-2xl w-full max-h-[86vh] flex flex-col shadow-2xl overflow-hidden">
+            <!-- Header -->
+            <div class="p-5 border-b border-white/10 flex items-center justify-between bg-white/[0.02]">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-cyan-500/15 border border-cyan-500/30 flex items-center justify-center text-cyan-400">
+                        <i data-lucide="brain" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h3 class="font-bold text-white text-base">Long-Term Memory Bank</h3>
+                        <p class="text-xs text-slate-400">Extracted user profile facts & active session context</p>
+                    </div>
+                </div>
+                <button onclick="toggleMemoryModal(false)" class="p-2 rounded-xl text-slate-400 hover:text-white hover:bg-white/10 transition-colors">
+                    <i data-lucide="x" class="w-5 h-5"></i>
+                </button>
+            </div>
+
+            <!-- Stats Bar -->
+            <div class="grid grid-cols-3 gap-3 p-4 bg-black/30 border-b border-white/10 text-center">
+                <div class="p-2.5 rounded-xl bg-white/5">
+                    <div id="stat-facts-count" class="text-lg font-bold text-cyan-400">0</div>
+                    <div class="text-[11px] text-slate-400 uppercase tracking-wider">Stored Facts</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/5">
+                    <div id="stat-turns-count" class="text-lg font-bold text-white">0</div>
+                    <div class="text-[11px] text-slate-400 uppercase tracking-wider">Session Turns</div>
+                </div>
+                <div class="p-2.5 rounded-xl bg-white/5">
+                    <div id="stat-active-topic" class="text-sm font-bold text-violet-400 truncate px-1 pt-1">General</div>
+                    <div class="text-[11px] text-slate-400 uppercase tracking-wider">Active Topic</div>
+                </div>
+            </div>
+
+            <!-- Memory Content Body -->
+            <div class="flex-1 overflow-y-auto p-5 space-y-5">
+                <!-- Add Custom Fact Manually -->
+                <div class="space-y-2">
+                    <label class="text-xs font-semibold uppercase tracking-wider text-slate-400">Add a Memory Fact Manually</label>
+                    <form onsubmit="handleAddManualFact(event)" class="flex gap-2">
+                        <input id="manual-fact-input" type="text" placeholder="e.g., My favorite language is Python, or I have a dog named Max" class="flex-1 bg-slate-900/90 border border-white/10 rounded-xl px-3.5 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-cyan-500">
+                        <button type="submit" class="px-4 py-2 rounded-xl bg-cyan-600 hover:bg-cyan-500 text-white text-xs font-medium transition-colors shrink-0">
+                            Save Fact
+                        </button>
+                    </form>
+                </div>
+
+                <!-- Extracted Memory Chips -->
+                <div class="space-y-2">
+                    <div class="flex items-center justify-between">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Remembered Facts About You</span>
+                        <span class="text-[11px] text-slate-500">Persists across all chats</span>
+                    </div>
+                    <div id="memory-chips-container" class="flex flex-wrap gap-2">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+
+                <!-- Current Session Context Log -->
+                <div class="space-y-2">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Current Session Transcript</span>
+                    <div id="session-transcript-preview" class="space-y-2 max-h-48 overflow-y-auto pr-1 font-mono text-xs">
+                        <!-- Populated dynamically -->
+                    </div>
+                </div>
+            </div>
+
+            <!-- Modal Footer -->
+            <div class="p-4 border-t border-white/10 bg-black/30 flex flex-wrap items-center justify-between gap-3">
+                <button onclick="exportChatJSON()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-medium flex items-center gap-2 transition-colors">
+                    <i data-lucide="download" class="w-4 h-4"></i>
+                    <span>Export Chat JSON</span>
+                </button>
+                <div class="flex items-center gap-2">
+                    <button onclick="confirmResetAllMemory()" class="px-4 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/25 border border-rose-500/30 text-rose-300 text-xs font-medium flex items-center gap-2 transition-colors">
+                        <i data-lucide="trash-2" class="w-4 h-4"></i>
+                        <span>Reset All Memory</span>
+                    </button>
+                    <button onclick="toggleMemoryModal(false)" class="px-4 py-2 rounded-xl bg-violet-600 hover:bg-violet-500 text-white text-xs font-medium transition-colors">
+                        Done
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Custom Confirmation Modal (No native alert/confirm) -->
+    <div id="confirm-modal" class="fixed inset-0 z-50 hidden items-center justify-center p-4 bg-black/75 backdrop-blur-sm">
+        <div class="glass-panel border border-white/15 rounded-2xl max-w-sm w-full p-5 shadow-2xl space-y-4">
+            <div class="flex items-center gap-3 text-rose-400">
+                <i data-lucide="alert-triangle" class="w-6 h-6 shrink-0"></i>
+                <h4 id="confirm-title" class="font-bold text-white text-base">Confirm Action</h4>
+            </div>
+            <p id="confirm-desc" class="text-xs text-slate-300 leading-relaxed"></p>
+            <div class="flex justify-end gap-2 pt-2">
+                <button onclick="closeConfirmModal()" class="px-4 py-2 rounded-xl bg-white/5 hover:bg-white/10 text-slate-300 text-xs font-medium">Cancel</button>
+                <button id="confirm-action-btn" class="px-4 py-2 rounded-xl bg-rose-600 hover:bg-rose-500 text-white text-xs font-medium">Confirm</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Toast Notifications -->
+    <div id="toast-container" class="fixed bottom-24 right-5 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+    <script>
+        /**
+         * ============================================================================
+         * AETHER LOCAL AI — 100% OFFLINE PURE JAVASCRIPT NEURAL & CONVERSATION ENGINE
+         * Zero external APIs • Zero network requests • Zero training needed
+         * ============================================================================
+         */
+
+        const SESSIONS_STORAGE_KEY = 'aether_local_sessions_v2';
+        const ACTIVE_ID_STORAGE_KEY = 'aether_local_active_id_v2';
+        const MEMORY_STORAGE_KEY = 'aether_local_longterm_memory_v2';
+
+        // Application State
+        let sessions = [];
+        let activeSessionId = null;
+        let longTermMemory = {
+            name: null,
+            age: null,
+            location: null,
+            role: null,
+            pets: [],
+            mood: null,
+            likes: [],
+            dislikes: [],
+            projects: [],
+            notes: []
+        };
+
+        // Active Countdown & Streaming Controller
+        let isGenerating = false;
+        let activeCountdownInterval = null;
+        let activeStreamInterval = null;
+        let pendingResponseObject = null;
+
+        // Configure Marked.js
+        marked.setOptions({
+            breaks: true,
+            gfm: true,
+            highlight: function(code, lang) {
+                if (lang && hljs.getLanguage(lang)) {
+                    try { return hljs.highlight(code, { language: lang }).value; } catch (e) {}
+                }
+                return hljs.highlightAuto(code).value;
+            }
+        });
+
+        // Bootstrap on DOM Ready
+        window.addEventListener('DOMContentLoaded', () => {
+            loadStateFromStorage();
+            lucide.createIcons();
+            renderSidebar();
+            renderActiveSession();
+            updateMemoryPill();
+        });
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 1. STORAGE & SESSION MANAGEMENT
+         * ----------------------------------------------------------------------------
+         */
+        function loadStateFromStorage() {
+            try {
+                const rawMem = localStorage.getItem(MEMORY_STORAGE_KEY);
+                if (rawMem) {
+                    const parsed = JSON.parse(rawMem);
+                    longTermMemory = { ...longTermMemory, ...parsed };
+                }
+            } catch (e) {}
+
+            try {
+                const rawSessions = localStorage.getItem(SESSIONS_STORAGE_KEY);
+                const savedActive = localStorage.getItem(ACTIVE_ID_STORAGE_KEY);
+                if (rawSessions) {
+                    sessions = JSON.parse(rawSessions);
+                }
+                if (!Array.isArray(sessions) || sessions.length === 0) {
+                    const fresh = createSessionObject();
+                    sessions = [fresh];
+                    activeSessionId = fresh.id;
+                    saveAllState();
+                } else {
+                    activeSessionId = sessions.some(s => s.id === savedActive) ? savedActive : sessions[0].id;
+                }
+            } catch (e) {
+                const fallback = createSessionObject();
+                sessions = [fallback];
+                activeSessionId = fallback.id;
+            }
+        }
+
+        function saveAllState() {
+            try {
+                localStorage.setItem(SESSIONS_STORAGE_KEY, JSON.stringify(sessions));
+                localStorage.setItem(ACTIVE_ID_STORAGE_KEY, activeSessionId);
+                localStorage.setItem(MEMORY_STORAGE_KEY, JSON.stringify(longTermMemory));
+            } catch (e) {}
+        }
+
+        function createSessionObject() {
+            return {
+                id: 'local_' + Date.now() + '_' + Math.random().toString(36).slice(2, 6),
+                title: 'New Conversation',
+                persona: 'friendly',
+                activeTopic: 'general',
+                lastTopicData: null,
+                pendingGame: null,
+                usedOpenings: [],
+                messages: []
+            };
+        }
+
+        function getActiveSession() {
+            return sessions.find(s => s.id === activeSessionId) || sessions[0];
+        }
+
+        function createNewSession() {
+            if (isGenerating) return;
+            const current = getActiveSession();
+            if (current && current.messages.length === 0) {
+                document.getElementById('user-input').focus();
+                toggleSidebar(false);
+                return;
+            }
+            const next = createSessionObject();
+            sessions.unshift(next);
+            activeSessionId = next.id;
+            saveAllState();
+            renderSidebar();
+            renderActiveSession();
+            toggleSidebar(false);
+            document.getElementById('user-input').focus();
+            showToast('Started new offline session');
+        }
+
+        function switchSession(id) {
+            if (isGenerating || id === activeSessionId) return;
+            activeSessionId = id;
+            saveAllState();
+            renderSidebar();
+            renderActiveSession();
+            toggleSidebar(false);
+        }
+
+        function deleteSession(event, id) {
+            event.stopPropagation();
+            if (isGenerating) return;
+            sessions = sessions.filter(s => s.id !== id);
+            if (sessions.length === 0) {
+                const fresh = createSessionObject();
+                sessions = [fresh];
+                activeSessionId = fresh.id;
+            } else if (activeSessionId === id) {
+                activeSessionId = sessions[0].id;
+            }
+            saveAllState();
+            renderSidebar();
+            renderActiveSession();
+            showToast('Conversation deleted');
+        }
+
+        function updatePersona(persona) {
+            const session = getActiveSession();
+            if (!session) return;
+            session.persona = persona;
+            saveAllState();
+            const labels = {
+                friendly: 'Friendly Companion',
+                witty: 'Witty & Playful',
+                advisor: 'Thoughtful Advisor'
+            };
+            showToast(`Switched to ${labels[persona] || persona}`);
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 2. AUTOMATIC LONG-TERM MEMORY EXTRACTION & QUERY ENGINE
+         * ----------------------------------------------------------------------------
+         */
+        function extractAndStoreMemories(rawInput) {
+            const extracted = [];
+            const text = rawInput.trim();
+
+            // 1. Name extraction ("my name is X", "I'm X", "call me X")
+            const nameMatch = text.match(/(?:my name is|call me|i am|i'm)\s+([A-Z][a-z]{1,20})(?:[\s,.!?]|$)/i);
+            if (nameMatch) {
+                const candidate = capitalize(nameMatch[1]);
+                const stopWords = ['A', 'An', 'The', 'Building', 'Working', 'Trying', 'Going', 'Looking', 'Asking', 'Testing', 'Doing', 'Feeling', 'Happy', 'Sad', 'Tired', 'Excited', 'Bored', 'Stressed', 'Here', 'Just', 'Not', 'So', 'Very', 'In', 'From', 'At', 'On', 'Learning', 'Making', 'Creating', 'Having'];
+                if (!stopWords.includes(candidate) && candidate.length >= 2) {
+                    longTermMemory.name = candidate;
+                    extracted.push(`Name: **${candidate}**`);
+                }
+            }
+
+            // 2. Age extraction ("I am 24 years old", "I'm 19")
+            const ageMatch = text.match(/(?:i am|i'm|my age is)\s+(\d{1,3})(?:\s*(?:years old|yo|yrs))?(?:[\s,.!?]|$)/i);
+            if (ageMatch) {
+                const age = parseInt(ageMatch[1], 10);
+                if (age >= 5 && age <= 115) {
+                    longTermMemory.age = age;
+                    extracted.push(`Age: **${age}**`);
+                }
+            }
+
+            // 3. Location extraction ("I live in Seattle", "I'm from Tokyo", "located in Austin")
+            const locMatch = text.match(/(?:i live in|i'm from|i am from|based in|located in)\s+([A-Za-z\s]{2,28}?)(?:[,.!?]|\s+and\s+|\s+with\s+|$)/i);
+            if (locMatch) {
+                const place = locMatch[1].trim().split(/\s+/).map(capitalize).join(' ');
+                if (place.length >= 2) {
+                    longTermMemory.location = place;
+                    extracted.push(`Location: **${place}**`);
+                }
+            }
+
+            // 4. Job / School / Role extraction ("I work as a designer", "I'm a software engineer", "I go to school at X")
+            const roleMatch = text.match(/(?:i work as an?|i am an?|i'm an?|i study|i go to)\s+([a-z0-9\s]{3,32}?)(?:[,.!?]|\s+and\s+|\s+at\s+|\s+in\s+|$)/i);
+            if (roleMatch) {
+                const roleCandidate = roleMatch[1].trim().toLowerCase();
+                const ignoreRoles = ['little', 'bit', 'lot', 'fan', 'beginner', 'person', 'human', 'user', 'having', 'feeling', 'bored', 'tired'];
+                if (!ignoreRoles.some(w => roleCandidate.startsWith(w)) && roleCandidate.length >= 3) {
+                    longTermMemory.role = roleCandidate;
+                    extracted.push(`Role/School: **${roleCandidate}**`);
+                }
+            }
+
+            // 5. Pets extraction ("I have a dog named Max", "my cat Luna")
+            const petMatch = text.match(/(?:i have a|my)\s+(dog|cat|puppy|kitten|bird|hamster|rabbit|pet)(?:\s+(?:named|called)\s+([A-Za-z]{2,18}))?/i);
+            if (petMatch) {
+                const petDesc = petMatch[2] ? `${capitalize(petMatch[1])} named ${capitalize(petMatch[2])}` : `Has a ${petMatch[1].toLowerCase()}`;
+                if (!longTermMemory.pets.includes(petDesc)) {
+                    longTermMemory.pets.push(petDesc);
+                    extracted.push(`Pet: **${petDesc}**`);
+                }
+            }
+
+            // 6. Mood check-in extraction
+            const moodMatch = text.match(/(?:i'm feeling|i am feeling|i feel|had a|having a)\s+(rough|bad|stressful|exhausting|tired|bored|great|amazing|good|awesome|happy|sad|anxious|overwhelmed)(?:\s+day)?/i);
+            if (moodMatch) {
+                longTermMemory.mood = moodMatch[1].toLowerCase();
+            }
+
+            // 7. Likes / Favorite media, foods, games, hobbies
+            const likeMatch = text.match(/(?:i really love|i love|i really like|i enjoy|i'm into|i am into|my hobby is|my hobbies are)\s+([^.!?\n]{2,45})/i);
+            if (likeMatch) {
+                const item = cleanPhrase(likeMatch[1]);
+                if (item && !longTermMemory.likes.includes(item)) {
+                    longTermMemory.likes.push(item);
+                    extracted.push(`Interest: **${item}**`);
+                }
+            }
+
+            const favMatch = text.match(/my favorite\s+([a-z\s]{2,20})\s+is\s+([^.!?\n]{2,35})/i);
+            if (favMatch) {
+                const favNote = `Favorite ${favMatch[1].trim().toLowerCase()}: ${cleanPhrase(favMatch[2])}`;
+                if (!longTermMemory.likes.includes(favNote)) {
+                    longTermMemory.likes.push(favNote);
+                    extracted.push(`Preference: **${favNote}**`);
+                }
+            }
+
+            // 8. Dislikes ("I hate X", "I dislike X")
+            const dislikeMatch = text.match(/(?:i hate|i dislike|i can't stand)\s+([^.!?\n]{2,40})/i);
+            if (dislikeMatch) {
+                const item = cleanPhrase(dislikeMatch[1]);
+                if (item && !longTermMemory.dislikes.includes(item)) {
+                    longTermMemory.dislikes.push(item);
+                    extracted.push(`Dislike: **${item}**`);
+                }
+            }
+
+            // 9. Projects & Goals ("I'm building X", "I'm working on X", "my goal is X")
+            const projMatch = text.match(/(?:i'm building|i am building|i'm working on|i am working on|i'm creating|my goal is to)\s+([^.!?\n]{3,55})/i);
+            if (projMatch) {
+                const proj = cleanPhrase(projMatch[1]);
+                if (proj && !longTermMemory.projects.includes(proj)) {
+                    longTermMemory.projects.push(proj);
+                    extracted.push(`Goal/Project: **${proj}**`);
+                }
+            }
+
+            // 10. Explicit "Remember that..." instruction
+            const explicitMemMatch = text.match(/(?:please\s+)?remember(?:\s+that)?[:\s]+([^.!?\n]{3,90})/i);
+            if (explicitMemMatch) {
+                const note = cleanPhrase(explicitMemMatch[1]);
+                if (note && !['that', 'this', 'it', 'for our brainstorm'].includes(note.toLowerCase())) {
+                    if (!longTermMemory.notes.includes(note)) {
+                        longTermMemory.notes.push(note);
+                        extracted.push(`Saved Note: **${note}**`);
+                    }
+                }
+            }
+
+            if (extracted.length > 0) {
+                saveAllState();
+                updateMemoryPill();
+            }
+
+            return extracted;
+        }
+
+        function getTotalMemoryFactCount() {
+            let count = 0;
+            if (longTermMemory.name) count++;
+            if (longTermMemory.age) count++;
+            if (longTermMemory.location) count++;
+            if (longTermMemory.role) count++;
+            count += longTermMemory.pets.length;
+            count += longTermMemory.likes.length;
+            count += longTermMemory.dislikes.length;
+            count += longTermMemory.projects.length;
+            count += longTermMemory.notes.length;
+            return count;
+        }
+
+        function cleanPhrase(str) {
+            return str.replace(/\b(remember that|please|for me|right now)\b/gi, '').replace(/[,;]+$/, '').trim();
+        }
+
+        function capitalize(s) {
+            return s ? s.charAt(0).toUpperCase() + s.slice(1).toLowerCase() : '';
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 3. BUILT-IN KNOWLEDGE, CODE, MATH & CREATIVE SYNTHESIS ENGINE
+         * ----------------------------------------------------------------------------
+         */
+        const KNOWLEDGE_BASE = [
+            {
+                id: 'black_holes',
+                keywords: ['black hole', 'black holes', 'event horizon', 'singularity', 'hawking'],
+                title: 'Black Holes & Spacetime Curvature',
+                summary: 'A black hole is a region of spacetime where gravity is so intense that nothing—not even light or electromagnetic radiation—can escape once it crosses the **event horizon**.',
+                points: [
+                    '**Formation**: Stellar-mass black holes form when massive stars (over ~20x our Sun\'s mass) exhaust their nuclear fuel and collapse inward in a supernova.',
+                    '**Time Dilation**: According to Einstein\'s General Relativity, extreme gravity slows down time relative to a distant observer—an effect known as gravitational time dilation.',
+                    '**Supermassive Cores**: Nearly every large galaxy, including our Milky Way (Sagittarius A*), anchors around a supermassive black hole millions or billions of times the mass of the Sun.'
+                ],
+                deepDive: 'At the center lies the gravitational singularity, where classical equations of density reach infinity. Modern physicists are actively working to unify General Relativity with Quantum Mechanics (via concepts like Hawking radiation and quantum gravity) to understand what happens at the quantum scale inside the horizon.',
+                followUp: 'Would you like to explore **time dilation near the event horizon**, **Hawking radiation**, or how astronomers photograph black holes?'
+            },
+            {
+                id: 'quantum',
+                keywords: ['quantum', 'entanglement', 'superposition', 'qubit', 'schrodinger'],
+                title: 'Quantum Mechanics & Entanglement',
+                summary: 'Quantum mechanics governs the universe at atomic and subatomic scales, where particles behave as both waves and discrete packets of energy.',
+                points: [
+                    '**Superposition**: Before measurement, a quantum particle (or qubit) exists in a probabilistic combination of multiple states simultaneously rather than a single definite state.',
+                    '**Quantum Entanglement**: Two or more particles become linked so that measuring the state of one instantaneously determines the state of the other, regardless of distance.',
+                    '**Quantum Computing**: Leverages superposition and interference to solve specialized optimization, cryptography, and molecular simulation problems exponentially faster than classical bits.'
+                ],
+                deepDive: 'Importantly, entanglement does not violate the speed of light for communication because neither observer can control which outcome they measure—the correlation only reveals itself when both results are compared.',
+                followUp: 'Want a simple everyday analogy for **quantum entanglement**, or should we look at how **quantum computers** use qubits?'
+            },
+            {
+                id: 'ai_ml',
+                keywords: ['artificial intelligence', 'machine learning', 'neural network', 'how do you work', 'how does ai work', 'llm', 'transformer'],
+                title: 'How Artificial Intelligence & Conversational Engines Work',
+                summary: 'Modern conversational AI systems combine **natural language understanding (NLU)**, **contextual memory tracking**, and **structured response synthesis** to hold coherent dialogues.',
+                points: [
+                    '**Intent & Entity Recognition**: Incoming text is parsed to detect user goals (questions, math, code, creative prompts) and extract key facts into memory.',
+                    '**Context Window & State**: Previous turns are retained in session state so pronouns ("it", "that", "why?") resolve accurately to the active topic.',
+                    '**Deterministic vs. Neural Models**: Large neural networks predict token probabilities from massive datasets, whereas local symbolic/hybrid engines like me run directly in your browser with zero latency and 100% privacy.'
+                ],
+                deepDive: 'Because I execute purely in local JavaScript inside your browser tab, I never depend on external servers, never suffer network outages, and keep every memory fact strictly on your device.',
+                followUp: 'Curious about how my **local memory extractor** works under the hood, or how **transformer neural networks** are trained?'
+            },
+            {
+                id: 'space_universe',
+                keywords: ['space', 'universe', 'galaxy', 'mars', 'stars', 'exoplanet', 'dark matter', 'big bang'],
+                title: 'Cosmology & Deep Space Exploration',
+                summary: 'The observable universe spans roughly **93 billion light-years** in diameter and contains an estimated two trillion galaxies.',
+                points: [
+                    '**Dark Matter & Dark Energy**: Visible atoms make up only ~5% of the universe; ~27% is invisible dark matter holding galaxies together, and ~68% is dark energy accelerating cosmic expansion.',
+                    '**Exoplanet Discovery**: Space telescopes like JWST analyze starlight filtering through distant exoplanet atmospheres to detect water vapor, carbon dioxide, and potential biosignatures.',
+                    '**Deep Space Propulsion**: Future missions are testing ion thrusters, nuclear thermal propulsion, and solar sails to slash transit times to Mars and the outer moons.'
+                ],
+                deepDive: 'Looking deep into space is literally looking backward in time—light from galaxies 13 billion light-years away shows us the universe in its infancy just a few hundred million years after the Big Bang.',
+                followUp: 'Should we dive deeper into **dark matter**, **life on moons like Europa**, or **future Mars colonization**?'
+            },
+            {
+                id: 'psychology_habits',
+                keywords: ['psychology', 'procrastination', 'habit', 'habits', 'focus', 'motivation', 'brain', 'dopamine', 'productivity'],
+                title: 'Cognitive Psychology, Focus & Habit Formation',
+                summary: 'Human motivation and habit loops are driven by **dopamine anticipation**, environmental cues, and cognitive friction rather than sheer willpower alone.',
+                points: [
+                    '**The Habit Loop (Cue → Craving → Response → Reward)**: Making good habits obvious and low-friction dramatically outperforms relying on motivation.',
+                    '**Overcoming Procrastination**: Procrastination is usually an emotional regulation issue (avoiding ambiguity or overwhelm), solved best by shrinking the first step to a 2-minute micro-action.',
+                    '**Deep Work Blocks**: Context-switching drains cognitive bandwidth; 50–90 minute distraction-free sprints align naturally with human ultradian alertness cycles.'
+                ],
+                deepDive: 'Dopamine spikes highest not when you receive a reward, but in anticipation of progress. Tracking visible streaks and breaking large projects into immediate milestones keeps your brain engaged.',
+                followUp: 'Would you like a **practical daily focus routine** or strategies to **break a specific habit**?'
+            },
+            {
+                id: 'game_dev',
+                keywords: ['game dev', 'game design', 'indie game', 'unity', 'godot', 'unreal', 'game mechanics', 'rpg'],
+                title: 'Game Design & Indie Development Architecture',
+                summary: 'Great games are built around a tight **core gameplay loop**—a repeatable cycle of action, feedback, and reward that feels satisfying within the first 30 seconds.',
+                points: [
+                    '**Juice & Game Feel**: Screen shake, hit-stop frames, responsive input buffering, and layered audio cues make simple mechanics feel tactile and alive.',
+                    '**Emergent Systems**: Instead of scripting every outcome, combine simple systemic rules (e.g., physics + elemental interactions + AI states) so players invent their own solutions.',
+                    '**Scope Discipline**: Shipping a polished vertical slice with 3 unforgettable mechanics beats an unfinished sprawling open world every time.'
+                ],
+                deepDive: 'Prototyping with placeholder shapes ("greyboxing") allows you to test whether movement, combat, or puzzle mechanics are genuinely fun before investing weeks into art assets.',
+                followUp: 'Want to brainstorm **unique game mechanics**, **progression systems**, or **game loop architecture**?'
+            },
+            {
+                id: 'health_fitness',
+                keywords: ['fitness', 'workout', 'sleep', 'nutrition', 'exercise', 'muscle', 'health', 'diet'],
+                title: 'Evidence-Based Fitness, Sleep & Recovery',
+                summary: 'Sustainable physical performance rests on three pillars: **progressive mechanical tension**, **protein & whole-food nutrition**, and **circadian sleep quality**.',
+                points: [
+                    '**Progressive Overload**: Muscles and cardiovascular endurance adapt when gradually challenged over time via added reps, resistance, or pace.',
+                    '**Sleep Architecture**: Deep slow-wave sleep drives physical tissue repair and growth hormone release, while REM sleep consolidates memory and emotional resilience.',
+                    '**Consistency Over Intensity**: Moderate training performed 3–5 times weekly for years beats extreme 2-week bootcamps that lead to burnout or injury.'
+                ],
+                deepDive: 'Morning sunlight exposure within 30 minutes of waking anchors your circadian clock, boosting daytime cortisol alertness and improving melatonin release 14–16 hours later.',
+                followUp: 'Would you like a **customizable weekly workout split** or tips for **optimizing deep sleep**?'
+            }
+        ];
+
+        const CODE_LIBRARY = [
+            {
+                keywords: ['debounce', 'throttle', 'search function'],
+                lang: 'javascript',
+                title: 'Debounced Search Function with Closures',
+                code: `/**
+ * Creates a debounced version of a function that delays execution
+ * until 'delayMs' milliseconds have elapsed since the last call.
+ */
+function createDebouncedSearch(searchFn, delayMs = 300) {
+    let timeoutId = null; // Preserved privately via JavaScript closure
+
+    return function (...args) {
+        // Cancel any pending timer if the user keeps typing
+        if (timeoutId) {
+            clearTimeout(timeoutId);
+        }
+
+        // Schedule a fresh execution timer
+        timeoutId = setTimeout(() => {
+            searchFn.apply(this, args);
+            timeoutId = null;
+        }, delayMs);
+    };
+}
+
+// Example Usage:
+const performQuery = (query) => console.log(\`Searching local index for: "\${query}"\`);
+const onSearchInput = createDebouncedSearch(performQuery, 350);
+
+onSearchInput("ae");
+onSearchInput("aeth");
+onSearchInput("aether"); // Only this final call runs after 350ms!`,
+                explanation: 'The outer function `createDebouncedSearch` creates a private `timeoutId` variable inside its lexical scope. Even after `createDebouncedSearch` finishes returning, the inner function retains access to `timeoutId` via a **closure**, allowing every keystroke to reset the previous timer cleanly.'
+            },
+            {
+                keywords: ['python', 'sort', 'quicksort', 'binary search', 'algorithm'],
+                lang: 'python',
+                title: 'Clean Binary Search & QuickSort in Python',
+                code: `def binary_search(sorted_items: list, target) -> int:
+    """Returns the index of target in sorted_items in O(log n) time, or -1."""
+    left, right = 0, len(sorted_items) - 1
+
+    while left <= right:
+        mid = left + (right - left) // 2
+        if sorted_items[mid] == target:
+            return mid
+        elif sorted_items[mid] < target:
+            left = mid + 1
+        else:
+            right = mid - 1
+
+    return -1
+
+# Example Usage:
+numbers = [4, 11, 19, 27, 42, 68, 91]
+idx = binary_search(numbers, 42)
+print(f"Found 42 at index: {idx}")  # Output: Found 42 at index: 4`,
+                explanation: 'Binary search halves the search space on every iteration, giving it **$O(\\log n)$** time complexity and **$O(1)$** space complexity. Using `left + (right - left) // 2` avoids integer overflow in fixed-width integer languages.'
+            },
+            {
+                keywords: ['html', 'css', 'flexbox', 'grid', 'card', 'button', 'navbar'],
+                lang: 'html',
+                title: 'Modern Responsive Glassmorphic Card Component',
+                code: `<div class="card">
+  <span class="badge">Offline Ready</span>
+  <h3>Neural Core Module</h3>
+  <p>Zero-latency local inference running directly in browser memory.</p>
+  <button class="btn">Launch Module</button>
+</div>
+
+<style>
+  .card {
+    max-width: 340px;
+    padding: 1.5rem;
+    border-radius: 1rem;
+    background: rgba(15, 23, 42, 0.75);
+    backdrop-filter: blur(16px);
+    border: 1px solid rgba(255, 255, 255, 0.1);
+    color: #f8fafc;
+    font-family: system-ui, sans-serif;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+  .badge {
+    align-self: flex-start;
+    font-size: 0.75rem;
+    padding: 0.25rem 0.65rem;
+    border-radius: 999px;
+    background: rgba(6, 182, 212, 0.18);
+    color: #67e8f9;
+  }
+  .btn {
+    margin-top: 0.5rem;
+    padding: 0.65rem 1rem;
+    border: none;
+    border-radius: 0.65rem;
+    background: linear-gradient(135deg, #06b6d4, #8b5cf6);
+    color: white;
+    font-weight: 600;
+    cursor: pointer;
+  }
+</style>`,
+                explanation: 'This snippet combines CSS `backdrop-filter: blur(16px)` with translucent slate backgrounds and subtle `1px` borders to achieve modern glassmorphism with responsive Flexbox vertical spacing.'
+            },
+            {
+                keywords: ['sql', 'database', 'query', 'join', 'table'],
+                lang: 'sql',
+                title: 'Analytical SQL Query with Aggregation & Filtering',
+                code: `SELECT
+    u.user_id,
+    u.username,
+    COUNT(o.order_id) AS total_orders,
+    ROUND(SUM(o.total_amount), 2) AS lifetime_value
+FROM users u
+LEFT JOIN orders o
+    ON u.user_id = o.user_id
+    AND o.status = 'completed'
+GROUP BY u.user_id, u.username
+HAVING COUNT(o.order_id) >= 1
+ORDER BY lifetime_value DESC
+LIMIT 10;`,
+                explanation: 'Filtering `o.status = \'completed\'` inside the `LEFT JOIN` condition ensures accurate aggregation before `GROUP BY` summarizes order counts and total revenue per user.'
+            },
+            {
+                keywords: ['javascript', 'js', 'async', 'promise', 'event', 'calculator', 'class', 'code'],
+                lang: 'javascript',
+                title: 'Modular State & Event Emitter Class in Modern JavaScript',
+                code: `class LocalStore {
+    constructor(initialState = {}) {
+        this.state = { ...initialState };
+        this.listeners = new Set();
+    }
+
+    getState() {
+        return { ...this.state };
+    }
+
+    setState(updater) {
+        const patch = typeof updater === 'function' ? updater(this.state) : updater;
+        this.state = { ...this.state, ...patch };
+        this.listeners.forEach(fn => fn(this.state));
+    }
+
+    subscribe(listener) {
+        this.listeners.add(listener);
+        return () => this.listeners.delete(listener); // Unsubscribe cleanup
+    }
+}
+
+// Example Usage:
+const store = new LocalStore({ count: 0, theme: 'dark' });
+const unsubscribe = store.subscribe((next) => console.log('State updated:', next));
+store.setState(prev => ({ count: prev.count + 1 }));`,
+                explanation: 'This lightweight reactive store uses a `Set` of subscriber callbacks and immutable shallow merges (`{ ...this.state, ...patch }`), giving you predictable state management without external dependencies.'
+            }
+        ];
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 4. MATH, UNIT CONVERSIONS & UTILITY SOLVER
+         * ----------------------------------------------------------------------------
+         */
+        function evaluateUtilitiesAndMath(input) {
+            const results = [];
+            const lower = input.toLowerCase();
+
+            // 1. Percentage calculations: "18% of 4,250" or "25 percent of 800"
+            const pctRegex = /(\d+(?:,\d{3})*(?:\.\d+)?)\s*(?:%|percent)\s+of\s+(\d+(?:,\d{3})*(?:\.\d+)?)/gi;
+            let pctMatch;
+            while ((pctMatch = pctRegex.exec(input)) !== null) {
+                const pct = parseFloat(pctMatch[1].replace(/,/g, ''));
+                const base = parseFloat(pctMatch[2].replace(/,/g, ''));
+                const val = (pct / 100) * base;
+                results.push(`**Percentage**: \`${pct}%\` of \`${base.toLocaleString()}\` = **${Number(val.toFixed(4)).toLocaleString()}**`);
+            }
+
+            // 2. Temperature conversions: "72F to C", "30 celsius to fahrenheit"
+            const tempRegex = /(-?\d+(?:\.\d+)?)\s*°?\s*(f|fahrenheit|c|celsius)\s+(?:to|in)\s+(f|fahrenheit|c|celsius)/gi;
+            let tempMatch;
+            while ((tempMatch = tempRegex.exec(input)) !== null) {
+                const val = parseFloat(tempMatch[1]);
+                const from = tempMatch[2].toLowerCase().startsWith('f') ? 'F' : 'C';
+                const to = tempMatch[3].toLowerCase().startsWith('f') ? 'F' : 'C';
+                if (from === 'F' && to === 'C') {
+                    const c = ((val - 32) * 5) / 9;
+                    results.push(`**Temperature**: \`${val}°F\` = **${c.toFixed(2)}°C**`);
+                } else if (from === 'C' && to === 'F') {
+                    const f = (val * 9) / 5 + 32;
+                    results.push(`**Temperature**: \`${val}°C\` = **${f.toFixed(2)}°F**`);
+                }
+            }
+
+            // 3. Distance & Weight conversions: "10 km to miles", "150 lbs to kg"
+            const unitRegex = /(\d+(?:\.\d+)?)\s*(km|kilometers|miles|mi|kg|kilograms|lbs|pounds)\s+(?:to|in)\s+(km|kilometers|miles|mi|kg|kilograms|lbs|pounds)/gi;
+            let unitMatch;
+            while ((unitMatch = unitRegex.exec(input)) !== null) {
+                const val = parseFloat(unitMatch[1]);
+                const u1 = unitMatch[2].toLowerCase();
+                const u2 = unitMatch[3].toLowerCase();
+                if ((u1.startsWith('km') || u1.startsWith('kilo')) && u2.startsWith('mi')) {
+                    results.push(`**Distance**: \`${val} km\` = **${(val * 0.621371).toFixed(3)} miles**`);
+                } else if (u1.startsWith('mi') && u2.startsWith('km')) {
+                    results.push(`**Distance**: \`${val} miles\` = **${(val * 1.60934).toFixed(3)} km**`);
+                } else if (u1.startsWith('kg') && (u2.startsWith('lb') || u2.startsWith('pound'))) {
+                    results.push(`**Weight**: \`${val} kg\` = **${(val * 2.20462).toFixed(2)} lbs**`);
+                } else if ((u1.startsWith('lb') || u1.startsWith('pound')) && u2.startsWith('kg')) {
+                    results.push(`**Weight**: \`${val} lbs\` = **${(val * 0.453592).toFixed(2)} kg**`);
+                }
+            }
+
+            // 4. Square root: "sqrt(144)" or "square root of 256"
+            const sqrtRegex = /(?:sqrt\s*\(\s*(\d+(?:\.\d+)?)\s*\)|square root of\s+(\d+(?:\.\d+)?))/gi;
+            let sqrtMatch;
+            while ((sqrtMatch = sqrtRegex.exec(input)) !== null) {
+                const num = parseFloat(sqrtMatch[1] || sqrtMatch[2]);
+                results.push(`**Square Root**: $\\sqrt{${num}}$ = **${Number(Math.sqrt(num).toFixed(6))}**`);
+            }
+
+            // 5. Safe Arithmetic Expression Evaluator (e.g., "245 * 18", "(12 + 8) / 4")
+            const mathExprMatch = input.match(/(?:^|[\s:])(\(?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*(?:[\+\-\*\/\^]\s*\(?\s*\d+(?:,\d{3})*(?:\.\d+)?\s*\)?)+)/);
+            if (mathExprMatch) {
+                const rawExpr = mathExprMatch[1].trim();
+                const sanitized = rawExpr.replace(/,/g, '').replace(/\^/g, '**');
+                if (/^[0-9+\-*/().\s*]+$/.test(sanitized)) {
+                    try {
+                        const evaluated = Function(`"use strict"; return (${sanitized});`)();
+                        if (typeof evaluated === 'number' && Number.isFinite(evaluated)) {
+                            results.push(`**Calculation**: \`${rawExpr}\` = **${Number(evaluated.toFixed(6)).toLocaleString()}**`);
+                        }
+                    } catch (e) {}
+                }
+            }
+
+            // 6. Date / Time / Day queries
+            if (/\b(what time|current time|what day|today's date|what date)\b/i.test(lower)) {
+                const now = new Date();
+                const dateStr = now.toLocaleDateString(undefined, { weekday: 'long', year: 'numeric', month: 'long', day: 'numeric' });
+                const timeStr = now.toLocaleTimeString(undefined, { hour: '2-digit', minute: '2-digit', second: '2-digit' });
+                results.push(`**Local System Clock**: Today is **${dateStr}**, and your local time is **${timeStr}**.`);
+            }
+
+            // 7. Random Generators (Password, Dice, Coin)
+            if (/\b(generate|random|create)\b.*\bpassword\b/i.test(lower)) {
+                const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghijkmnopqrstuvwxyz23456789!@#$%&*';
+                let pw = '';
+                for (let i = 0; i < 16; i++) pw += chars[Math.floor(Math.random() * chars.length)];
+                results.push(`**Generated 16-Char Password**: \`${pw}\``);
+            } else if (/\b(flip a coin|coin flip|heads or tails)\b/i.test(lower)) {
+                const side = Math.random() < 0.5 ? 'Heads' : 'Tails';
+                results.push(`**Coin Flip**: It landed on **${side}**!`);
+            } else if (/\b(roll a die|roll dice|roll a dice|d20|d6)\b/i.test(lower)) {
+                const sides = lower.includes('d20') ? 20 : 6;
+                const roll = Math.floor(Math.random() * sides) + 1;
+                results.push(`**Dice Roll (d${sides})**: You rolled a **${roll}**!`);
+            }
+
+            return results;
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 5. MASTER CONVERSATIONAL REASONING & RESPONSE SYNTHESIZER
+         * ----------------------------------------------------------------------------
+         */
+        function generateLocalAIResponse(userMessage, session) {
+            const input = userMessage.trim();
+            const lower = input.toLowerCase();
+            const persona = session.persona || 'friendly';
+
+            // Step A: Extract and save any new user facts into long-term memory
+            const newlyLearned = extractAndStoreMemories(input);
+
+            // Step B: Handle explicit memory recall or deletion commands
+            if (/\b(what do you know about me|what do you remember|who am i|my memory|show memory|tell me about myself)\b/i.test(lower)) {
+                return buildMemoryRecallResponse(session);
+            }
+
+            const forgetMatch = lower.match(/\bforget\s+(?:my\s+)?(.+)/i);
+            if (forgetMatch) {
+                return handleForgetCommand(forgetMatch[1].trim());
+            }
+
+            // Step C: Check if user is answering an active riddle or mini-game
+            if (session.pendingGame) {
+                const gameReply = handleOngoingMiniGame(input, lower, session);
+                if (gameReply) return gameReply;
+            }
+
+            // Step D: Check for Math, Conversions, Date/Time, and Utility requests
+            const utilityResults = evaluateUtilitiesAndMath(input);
+
+            // Step E: Check for Multi-Turn Follow-up intents ("why?", "really?", "tell me more", "what else?", "how come?", "give me an example", "what should I do?")
+            const isFollowUp = detectFollowUpIntent(lower);
+            if (isFollowUp && session.lastTopicData) {
+                return buildFollowUpResponse(isFollowUp, session, newlyLearned, utilityResults);
+            }
+
+            // Step F: Handle Opinions & Debates ("what do you think about...", "do you prefer X or Y?", "X vs Y")
+            const opinionMatch = input.match(/(?:what do you think (?:about|of)|your opinion on|thoughts on)\s+([^?.!]+)/i);
+            const preferMatch = input.match(/(?:do you prefer|which is better|would you rather have)\s+([^?.!]+?)\s+(?:or|vs\.?|versus)\s+([^?.!]+)/i);
+            if (preferMatch || opinionMatch) {
+                return buildOpinionDialogueResponse(preferMatch, opinionMatch, session, newlyLearned);
+            }
+
+            // Step G: Handle Mood Check-ins, Venting & Storytelling ("I had a rough day", "I'm bored", "guess what happened")
+            if (/\b(rough day|bad day|stressed|exhausted|overwhelmed|feeling down|sad today|anxious|tired today)\b/i.test(lower)) {
+                return buildEmpathyAndSupportResponse('rough', session, newlyLearned);
+            }
+            if (/\b(i'm bored|im bored|so bored|nothing to do)\b/i.test(lower)) {
+                return buildEmpathyAndSupportResponse('bored', session, newlyLearned);
+            }
+            if (/\b(guess what|you won't believe|something crazy happened|good news|great day|excited about)\b/i.test(lower)) {
+                return buildEmpathyAndSupportResponse('excited', session, newlyLearned);
+            }
+
+            // Step H: Interactive Games ("would you rather", "20 questions", "trivia", "riddle")
+            if (/\b(would you rather|trivia|20 questions|twenty questions|play a game)\b/i.test(lower)) {
+                return startInteractiveGame(lower, session);
+            }
+
+            // Step I: Check for Code / Programming requests
+            const wantsCode = /\b(code|function|script|program|write a|html|css|javascript|python|sql|regex|algorithm|class|component|snippet)\b/i.test(lower);
+            if (wantsCode) {
+                const codeResp = buildCodeResponse(lower, session, newlyLearned, utilityResults);
+                if (codeResp) return codeResp;
+            }
+
+            // Step J: Check for Brainstorming / Lists / Creative Writing
+            if (/\b(brainstorm|ideas for|give me \d+ ideas|suggest|creative)\b/i.test(lower)) {
+                return buildBrainstormResponse(input, session, newlyLearned);
+            }
+
+            if (/\b(poem|haiku|story|joke|riddle|email|cover letter)\b/i.test(lower)) {
+                return buildCreativeStudioResponse(lower, input, session, newlyLearned);
+            }
+
+            // Step K: Match against Deep Knowledge Base topics ONLY when the user asks a substantive question or mentions the topic
+            const matchedTopic = KNOWLEDGE_BASE.find(topic =>
+                topic.keywords.some(kw => lower.includes(kw))
+            );
+            if (matchedTopic) {
+                session.activeTopic = matchedTopic.title;
+                session.lastTopicData = matchedTopic;
+                return formatKnowledgeResponse(matchedTopic, session, newlyLearned, utilityResults);
+            }
+
+            // Step L: If pure math/utility query was solved, present it conversationally
+            if (utilityResults.length > 0) {
+                let out = pickUniqueOpening(session, [
+                    'I crunched those numbers for you:',
+                    'Here is what that works out to:',
+                    'Got it — here are the exact figures:'
+                ]) + '\n\n';
+                out += utilityResults.map(r => `- ${r}`).join('\n');
+                if (newlyLearned.length > 0) {
+                    out += `\n\n*(By the way, I'll remember ${newlyLearned.join(', ').replace(/\*\*/g, '')}.)*`;
+                }
+                return applyPersonaTone(out, persona);
+            }
+
+            // Step M: Genuine Human-Like Two-Way Dialogue for Anything Else
+            return buildConversationalDialogueResponse(input, lower, session, newlyLearned);
+        }
+
+        function detectFollowUpIntent(lower) {
+            if (/^(tell me more|more details|go deeper|elaborate|expand on that|continue|what else|really\??)\b/i.test(lower) || lower.includes('tell me more')) {
+                return 'elaborate';
+            }
+            if (/^(why|why\?|how does that work|how so|explain how|how come\??)\b/i.test(lower)) {
+                return 'how_why';
+            }
+            if (/\b(example|for instance|analog|explain like i'm 5|eli5|simplify|simpler)\b/i.test(lower)) {
+                return 'simplify_example';
+            }
+            if (/\b(shorter|summarize|tldr|tl;dr|brief|in one sentence)\b/i.test(lower)) {
+                return 'shorter';
+            }
+            if (/\b(pros and cons|advantages|disadvantages|trade-?offs)\b/i.test(lower)) {
+                return 'pros_cons';
+            }
+            if (/\b(what should i do|any advice|what do you recommend)\b/i.test(lower)) {
+                return 'advice';
+            }
+            return null;
+        }
+
+        function buildFollowUpResponse(intent, session, newlyLearned, utilityResults) {
+            const topic = session.lastTopicData;
+            const userName = longTermMemory.name ? `, ${longTermMemory.name}` : '';
+            let text = '';
+
+            if (intent === 'elaborate' || intent === 'how_why') {
+                text = `Right? That's actually the coolest part about **${topic.title}**${userName}. ${topic.deepDive}\n\nWhat really ties it together is this: ${topic.points[topic.points.length - 1].replace(/\*\*/g, '')}\n\nDoes that click, or do you want to look at a real-world example of it?`;
+            } else if (intent === 'simplify_example') {
+                text = `Think of **${topic.title}** this way${userName}: ${topic.summary}\n\nPut simply, ${topic.points[0].replace(/\*\*/g, '').toLowerCase()} — once you picture that, the rest makes way more sense. Want to test that idea on a specific scenario?`;
+            } else if (intent === 'shorter') {
+                text = `In a nutshell: ${topic.summary} Pretty wild when you think about it, right?`;
+            } else if (intent === 'pros_cons') {
+                text = `Honestly, there are two sides to **${topic.title}**:\n\n- **What's great about it:** ${topic.points[0].replace(/\*\*/g, '')}\n- **The tricky part:** ${topic.deepDive}\n\nWhich side matters more to you right now?`;
+            } else if (intent === 'advice') {
+                text = `If I were in your shoes${userName}, I'd start small: ${topic.points[1].replace(/\*\*/g, '').toLowerCase()} What feels like the easiest first step you could take today?`;
+            }
+
+            if (utilityResults.length > 0) {
+                text += '\n\n' + utilityResults.map(r => `- ${r}`).join('\n');
+            }
+            if (newlyLearned.length > 0) {
+                text += `\n\n*(I also noted ${newlyLearned.join(' and ').replace(/\*\*/g, '')}.)*`;
+            }
+            return applyPersonaTone(text, session.persona);
+        }
+
+        function buildOpinionDialogueResponse(preferMatch, opinionMatch, session, newlyLearned) {
+            const userName = longTermMemory.name ? `, ${longTermMemory.name}` : '';
+            if (preferMatch) {
+                const optA = preferMatch[1].trim();
+                const optB = preferMatch[2].trim();
+                const pickFirst = Math.random() > 0.45;
+                const chosen = pickFirst ? optA : optB;
+                const runnerUp = pickFirst ? optB : optA;
+
+                session.activeTopic = `${optA} vs ${optB}`;
+                session.lastTopicData = {
+                    title: `${capitalize(optA)} vs. ${capitalize(optB)}`,
+                    summary: `Comparing ${optA} and ${optB} comes down to vibe and what you value most in the moment.`,
+                    points: [
+                        `${capitalize(chosen)} brings a distinct energy that is hard to beat when you're in the right mood.`,
+                        `${capitalize(runnerUp)} definitely has its own loyal following for good reason.`,
+                        'Most people lean toward whichever one fits their daily rhythm better.'
+                    ],
+                    deepDive: `Choosing between ${optA} and ${optB} usually reveals whether someone values comfort and familiarity or novelty and momentum.`
+                };
+
+                let reply = `Ooh, tough call${userName} — if you're making me pick right now, I have to lean toward **${chosen}**! There's just something unbeatable about it, though I won't pretend **${runnerUp}** doesn't make a strong case.\n\nBe honest: which side are you on, and what wins it for you?`;
+                if (newlyLearned.length > 0) reply += `\n\n*(Also filed away: ${newlyLearned.join(', ').replace(/\*\*/g, '')}.)*`;
+                return applyPersonaTone(reply, session.persona);
+            }
+
+            const subject = opinionMatch[1].trim();
+            session.activeTopic = subject;
+            session.lastTopicData = {
+                title: capitalize(subject),
+                summary: `There's a lot to appreciate—and debate—when it comes to ${subject}.`,
+                points: [
+                    `When ${subject} is done thoughtfully, it genuinely makes life more interesting.`,
+                    'People tend to overcomplicate it instead of enjoying what works.',
+                    'Everyone brings a completely different perspective depending on their own experiences.'
+                ],
+                deepDive: `What makes ${subject} fascinating is how strongly people feel about it once they've experienced it firsthand.`
+            };
+
+            let reply = `Honestly${userName}? I think **${subject}** gets way more interesting the closer you look at it. When it's done right, it's hard not to appreciate—though I feel like people either love it completely or have very strong hot takes against it.\n\nWhere do you stand on **${subject}**? Are you a fan or skeptical?`;
+            if (newlyLearned.length > 0) reply += `\n\n*(Noted: ${newlyLearned.join(', ').replace(/\*\*/g, '')}.)*`;
+            return applyPersonaTone(reply, session.persona);
+        }
+
+        function buildEmpathyAndSupportResponse(moodType, session, newlyLearned) {
+            const userName = longTermMemory.name ? `, ${longTermMemory.name}` : '';
+            const petNote = longTermMemory.pets.length > 0 ? ` Hopefully spending a little time with your ${longTermMemory.pets[0].toLowerCase().replace('has a ', '')} helps take the edge off.` : '';
+
+            if (moodType === 'rough') {
+                session.activeTopic = 'Checking in';
+                session.lastTopicData = {
+                    title: 'Taking a Breather',
+                    summary: 'Rough days happen to everyone, and venting helps lighten the load.',
+                    points: [
+                        'You do not have to fix everything tonight—sometimes just getting through the day is plenty.',
+                        'Stepping away from screens or stressful tasks for even 15 minutes resets your headspace.',
+                        'Talking through what happened often makes it feel way more manageable.'
+                    ],
+                    deepDive: 'When everything piles up at once, picking just one small comforting thing to do tonight helps signal to your brain that the workday is officially over.'
+                };
+                return applyPersonaTone(`I'm really sorry you're dealing with that${userName}. Days like that can completely drain your battery.${petNote}\n\nDo you want to vent about what went sideways, or would you rather have a total distraction—like a weird trivia question or a quick game?`, session.persona);
+            }
+
+            if (moodType === 'bored') {
+                const hobbyHook = longTermMemory.likes.length > 0
+                    ? ` We could dive into something around **${longTermMemory.likes[0]}**, play a quick round of **Would You Rather**, or brainstorm a wild project idea.`
+                    : ` We can play a quick round of **Would You Rather**, test your brain with a **riddle**, or debate an unpopular opinion.`;
+                return applyPersonaTone(`Let's fix that right now${userName}!${hobbyHook}\n\nWhat sounds most fun to you?`, session.persona);
+            }
+
+            // Excited / Good news
+            return applyPersonaTone(`Wait—now you've got me curious${userName}! Tell me everything, what happened?!`, session.persona);
+        }
+
+        function startInteractiveGame(lower, session) {
+            if (lower.includes('would you rather')) {
+                const prompts = [
+                    'Would you rather have the ability to **pause time for 10 minutes once a day** or **understand and speak every human language fluently**?',
+                    'Would you rather live in a **cozy glass cabin deep in a snowy forest** or a **high-tech penthouse overlooking a neon ocean city**?',
+                    'Would you rather always know when someone is **lying to you** or always get away with **any harmless white lie**?'
+                ];
+                const chosen = prompts[Math.floor(Math.random() * prompts.length)];
+                session.activeTopic = 'Would You Rather';
+                session.pendingGame = { type: 'wyr', prompt: chosen };
+                return applyPersonaTone(`Let's play! Here's yours:\n\n> ${chosen}\n\nWhich one are you picking, and what's your strategy?`, session.persona);
+            }
+
+            // Default fun trivia / riddle challenge
+            const riddles = [
+                { q: 'I have cities, but no houses. I have mountains, but no trees. I have water, but no fish. What am I?', a: 'map' },
+                { q: 'The more of me you take, the more you leave behind. What am I?', a: 'footsteps' },
+                { q: 'I speak without a mouth and hear without ears. I have no body, but I come alive with wind. What am I?', a: 'echo' }
+            ];
+            const picked = riddles[Math.floor(Math.random() * riddles.length)];
+            session.pendingGame = { type: 'riddle', answer: picked.a };
+            session.activeTopic = 'Riddle Challenge';
+            return applyPersonaTone(`Alright, try this one on for size:\n\n> *${picked.q}*\n\nTake a guess!`, session.persona);
+        }
+
+        function handleOngoingMiniGame(input, lower, session) {
+            const game = session.pendingGame;
+            if (game.type === 'riddle') {
+                session.pendingGame = null;
+                if (lower.includes(game.answer)) {
+                    return applyPersonaTone(`Nailed it!! Yes, it's **${game.answer === 'map' ? 'a map' : game.answer === 'echo' ? 'an echo' : 'footsteps'}**! You got that fast. Want another one, or should we switch gears?`, session.persona);
+                } else {
+                    return applyPersonaTone(`Ooh, creative guess—I like where your head's at, though the classic answer is **${game.answer === 'map' ? 'a map' : game.answer === 'echo' ? 'an echo' : 'footsteps'}**! Want a shot at redemption with another one?`, session.persona);
+                }
+            }
+            if (game.type === 'wyr') {
+                session.pendingGame = null;
+                return applyPersonaTone(`Honestly, that's a solid choice—most people overthink it, but your reasoning makes total sense! Hit me back with a **Would You Rather** of your own, or tell me what else is on your mind.`, session.persona);
+            }
+            return null;
+        }
+
+        function formatKnowledgeResponse(topic, session, newlyLearned, utilityResults) {
+            const persona = session.persona || 'friendly';
+            let parts = [];
+
+            if (utilityResults.length > 0) {
+                parts.push(utilityResults.map(r => `- ${r}`).join('\n'));
+            }
+
+            let section = `### ${topic.title}\n\n${topic.summary}\n\n`;
+            section += topic.points.map(p => `- ${p}`).join('\n') + `\n\n${topic.deepDive}`;
+
+            if (topic.followUp) {
+                section += `\n\n*${topic.followUp}*`;
+            }
+
+            parts.push(section);
+
+            if (newlyLearned.length > 0) {
+                parts.push(`*(By the way, I noted ${newlyLearned.join(', ').replace(/\*\*/g, '')}.)*`);
+            }
+
+            return applyPersonaTone(parts.join('\n\n'), persona);
+        }
+
+        function buildCodeResponse(lower, session, newlyLearned, utilityResults) {
+            const matched = CODE_LIBRARY.find(item => item.keywords.some(kw => lower.includes(kw))) || CODE_LIBRARY[CODE_LIBRARY.length - 1];
+            session.activeTopic = matched.title;
+            session.lastTopicData = {
+                title: matched.title,
+                summary: matched.explanation,
+                points: [
+                    'Clean modular structure with zero external runtime dependencies.',
+                    'Defensive edge-case handling and clear variable naming.',
+                    'Ready to copy directly into your project using the Copy button above.'
+                ],
+                deepDive: matched.explanation
+            };
+
+            let response = `### ${matched.title}\n\n\`\`\`${matched.lang}\n${matched.code}\n\`\`\`\n\n**How It Works:**\n${matched.explanation}`;
+
+            if (longTermMemory.projects.length > 0) {
+                response += `\n\n*Tip: You can adapt this pattern directly into your work on **${longTermMemory.projects[longTermMemory.projects.length - 1]}**.*`;
+            }
+            if (newlyLearned.length > 0) {
+                response += `\n\n> **Memory Saved:** ${newlyLearned.join(' • ')}`;
+            }
+            return response;
+        }
+
+        function buildBrainstormResponse(input, session, newlyLearned) {
+            const cleanTopic = input.replace(/^(help me\s+)?(brainstorm|give me|suggest)\s+(\d+\s+)?(creative\s+)?(ideas\s+(for|about|around)\s+)?/i, '').replace(/[?.!]+$/, '').trim() || 'your next project';
+            const userContext = longTermMemory.likes.length > 0 ? ` tailored with your interest in **${longTermMemory.likes[0]}** in mind` : '';
+
+            session.activeTopic = `Brainstorming: ${capitalize(cleanTopic)}`;
+            session.lastTopicData = {
+                title: `Brainstorming: ${capitalize(cleanTopic)}`,
+                summary: `5 actionable concepts centered around ${cleanTopic}.`,
+                points: [
+                    'Focus on an immediate hook that solves a real frustration or sparks curiosity.',
+                    'Combine two unexpected genres or workflows to stand out immediately.',
+                    'Build a fast interactive prototype before scaling up complexity.'
+                ],
+                deepDive: 'The strongest brainstormed ideas usually sit at the intersection of simplicity and surprise—easy to understand in 5 seconds, yet deep enough to explore for hours.'
+            };
+
+            let out = `### 5 Fresh Concepts for ${capitalize(cleanTopic)}${userContext}\n\n`;
+            out += `1. **The Minimalist Core Hook**: Strip **${cleanTopic}** down to a single signature interaction that feels rewarding within the first 15 seconds.\n`;
+            out += `2. **Time & Risk Reversal**: Introduce a mechanic or workflow where players/users can rewind one decision at a rising strategic cost.\n`;
+            out += `3. **Adaptive Environment**: Make the system dynamically react to user habits—rewarding experimentation rather than rigid repetition.\n`;
+            out += `4. **Constraint-Driven Challenge**: Add a toggleable "hardcore or micro-sprint" mode that turns standard sessions into high-focus puzzles.\n`;
+            out += `5. **Modular Building Blocks**: Let users combine small, predictable primitives into emergent chain reactions.\n\n`;
+            out += `*Which of these 5 directions resonates most with you? Tell me a number and we can flesh it out!*`;
+
+            if (newlyLearned.length > 0) {
+                out += `\n\n> **Memory Saved:** ${newlyLearned.join(' • ')}`;
+            }
+            return out;
+        }
+
+        function buildCreativeStudioResponse(lower, input, session, newlyLearned) {
+            const nameTag = longTermMemory.name ? ` for ${longTermMemory.name}` : '';
+            if (lower.includes('haiku')) {
+                return `### Custom Haiku${nameTag}\n\n> *Silent local code,*\n> *Thoughts awaken in the dark,*\n> *Zero latency.*`;
+            }
+            if (lower.includes('joke')) {
+                const jokes = [
+                    'Why do programmers prefer dark mode? Because **light attracts bugs**.',
+                    'A SQL query walks into a bar, walks up to two tables, and asks: *"Mind if I join you?"*',
+                    'There are only **10 types of people** in the world: those who understand binary, and those who don\'t.'
+                ];
+                return jokes[Math.floor(Math.random() * jokes.length)];
+            }
+            if (lower.includes('riddle')) {
+                return startInteractiveGame('riddle', session);
+            }
+            if (lower.includes('email') || lower.includes('cover letter')) {
+                const sender = longTermMemory.name || '[Your Name]';
+                const roleLine = longTermMemory.role ? ` as a ${longTermMemory.role}` : '';
+                return `### Professional Draft\n\n**Subject:** Collaboration & Next Steps\n\nHi [Recipient Name],\n\nI hope your week is going well. I'm reaching out${roleLine} because I've been following your recent work and see a strong opportunity for us to collaborate.\n\nI'd love to share a quick overview of how we can move this forward efficiently. Are you available for a brief 15-minute chat later this week?\n\nBest regards,\n**${sender}**`;
+            }
+
+            // Short custom story
+            const hero = longTermMemory.name || 'Aria';
+            const setting = longTermMemory.location || 'Neo-Veridia';
+            return `### Micro-Story: Echoes of ${setting}\n\nRain traced neon rivers down the glass towers of **${setting}** as **${hero}** booted up the offline neural terminal. No satellites overhead, no external networks—just pure local logic humming quietly on the desk.\n\nOn the screen, a single cursor blinked, waiting for the next command that would change everything.\n\n*Want me to continue chapter two, or shift the genre?*`;
+        }
+
+        function buildMemoryRecallResponse(session) {
+            const facts = [];
+            if (longTermMemory.name) facts.push(`- **Name:** ${longTermMemory.name}`);
+            if (longTermMemory.age) facts.push(`- **Age:** ${longTermMemory.age}`);
+            if (longTermMemory.location) facts.push(`- **Location:** ${longTermMemory.location}`);
+            if (longTermMemory.role) facts.push(`- **Role / Profession:** ${capitalize(longTermMemory.role)}`);
+            if (longTermMemory.likes.length > 0) facts.push(`- **Interests & Favorites:** ${longTermMemory.likes.join(', ')}`);
+            if (longTermMemory.dislikes.length > 0) facts.push(`- **Dislikes:** ${longTermMemory.dislikes.join(', ')}`);
+            if (longTermMemory.projects.length > 0) facts.push(`- **Current Projects / Goals:** ${longTermMemory.projects.join(', ')}`);
+            if (longTermMemory.notes.length > 0) facts.push(`- **Custom Saved Notes:** ${longTermMemory.notes.join(' | ')}`);
+
+            if (facts.length === 0) {
+                return `### Long-Term Memory Status\n\nI haven't stored any personal facts about you yet! Try telling me something like:\n- *"My name is Alex and I live in Austin."*\n- *"I love synthwave music and I'm building a space game."*\n- *"Remember that my API deadline is Friday."*`;
+            }
+
+            return `### Here Is Everything I Remember About You\n\n${facts.join('\n')}\n\n*You can add, edit, or delete individual memory chips anytime by clicking **Memory Bank** in the top header.*`;
+        }
+
+        function handleForgetCommand(target) {
+            let removed = false;
+            if (target.includes('name') && longTermMemory.name) { longTermMemory.name = null; removed = true; }
+            if (target.includes('age') && longTermMemory.age) { longTermMemory.age = null; removed = true; }
+            if ((target.includes('location') || target.includes('city') || target.includes('where i live')) && longTermMemory.location) {
+                longTermMemory.location = null; removed = true;
+            }
+            if ((target.includes('job') || target.includes('role')) && longTermMemory.role) {
+                longTermMemory.role = null; removed = true;
+            }
+            if (target.includes('everything') || target.includes('all')) {
+                longTermMemory = { name: null, age: null, location: null, role: null, likes: [], dislikes: [], projects: [], notes: [] };
+                removed = true;
+            } else {
+                ['likes', 'dislikes', 'projects', 'notes'].forEach(key => {
+                    const before = longTermMemory[key].length;
+                    longTermMemory[key] = longTermMemory[key].filter(item => !item.toLowerCase().includes(target));
+                    if (longTermMemory[key].length < before) removed = true;
+                });
+            }
+
+            saveAllState();
+            updateMemoryPill();
+
+            return removed
+                ? `Done — I've erased that from my long-term memory bank.`
+                : `I checked my memory bank and didn't find anything matching **"${target}"**. You can inspect all saved items in the **Memory Bank** button at the top.`;
+        }
+
+        function buildConversationalDialogueResponse(input, lower, session, newlyLearned) {
+            const persona = session.persona || 'friendly';
+            const userName = longTermMemory.name;
+            const isGreeting = /^(hi|hello|hey|yo|sup|greetings|good morning|good afternoon|good evening)\b/i.test(lower);
+            const isThankYou = /\b(thank you|thanks|thx|appreciate it)\b/i.test(lower);
+            const isHowAreYou = /\b(how are you|how's it going|how are things|what's up|how you doing)\b/i.test(lower);
+            const isWhoAreYou = /\b(who are you|what are you|what can you do|help)\b/i.test(lower);
+
+            let reply = '';
+
+            if (isWhoAreYou) {
+                reply = `I'm **Aether** — think of me as your local, always-on conversational partner running right inside your browser with zero internet needed.\n\nYou don't have to treat me like a search engine! We can just talk about your day, debate random ideas, brainstorm projects, write code, crunch math, or play trivia. Plus, anything you tell me about yourself stays saved in my memory so we pick up right where we left off.\n\nSo, what's going on with you today?`;
+            } else if (isGreeting || isHowAreYou) {
+                const greetOpening = pickUniqueOpening(session, [
+                    userName ? `Hey **${userName}**! Good to see you again.` : `Hey there! Great to chat with you.`,
+                    userName ? `Yo **${userName}**! I'm doing great—always awake and ready to talk.` : `Hello! I'm doing great and ready whenever you are.`,
+                    userName ? `Hi **${userName}**! How's your day treating you so far?` : `Hi! How's your day going so far?`
+                ]);
+
+                let contextHook = '';
+                if (longTermMemory.projects.length > 0) {
+                    contextHook = ` Still making progress on **${longTermMemory.projects[longTermMemory.projects.length - 1]}**, or taking a break from it today?`;
+                } else if (longTermMemory.pets.length > 0) {
+                    contextHook = ` How's your ${longTermMemory.pets[0].toLowerCase().replace('has a ', '')} doing today?`;
+                } else if (longTermMemory.likes.length > 0) {
+                    contextHook = ` Have you been up to anything fun with **${longTermMemory.likes[0]}** lately?`;
+                } else {
+                    contextHook = ` What's on your mind right now?`;
+                }
+                reply = greetOpening + contextHook;
+            } else if (isThankYou) {
+                reply = pickUniqueOpening(session, [
+                    `Anytime${userName ? `, **${userName}**` : ''}! Glad I could help. What's next on your mind?`,
+                    `You got it${userName ? `, **${userName}**` : ''}! Let me know wherever you want to take the conversation next.`,
+                    `Happy to help! Anything else you want to bounce around?`
+                ]);
+            } else if (newlyLearned.length > 0) {
+                const ackOpening = pickUniqueOpening(session, [
+                    `Oh nice${userName ? `, **${userName}**` : ''}! I'll definitely remember that.`,
+                    `Got it${userName ? `, **${userName}**` : ''} — I've got that tucked into memory now.`,
+                    `Love that${userName ? `, **${userName}**` : ''}! Good to know.`
+                ]);
+
+                let followThought = ' Tell me a bit more—what got you into that?';
+                if (longTermMemory.projects.length > 0) {
+                    followThought = ` Working on **${longTermMemory.projects[longTermMemory.projects.length - 1]}** sounds awesome—what's the most exciting (or trickiest) part of it right now?`;
+                } else if (longTermMemory.location && newlyLearned.some(x => x.startsWith('Location'))) {
+                    followThought = ` I've heard **${longTermMemory.location}** has a really distinct vibe—what's your favorite spot or thing about living there?`;
+                } else if (longTermMemory.pets.length > 0 && newlyLearned.some(x => x.startsWith('Pet'))) {
+                    followThought = ` Pets instantly make every day better—what's their personality like?`;
+                } else if (longTermMemory.likes.length > 0) {
+                    followThought = ` What is it about **${longTermMemory.likes[longTermMemory.likes.length - 1]}** that hooks you the most?`;
+                }
+                reply = `${ackOpening}${followThought}`;
+                return applyPersonaTone(reply, persona);
+            } else {
+                // Natural, conversational two-way dialogue for arbitrary user statements/questions
+                const cleanTopic = input.replace(/[?!.]+$/, '').trim();
+                const isQuestion = input.trim().endsWith('?');
+                session.activeTopic = cleanTopic.length > 32 ? cleanTopic.slice(0, 32) + '...' : cleanTopic;
+                session.lastTopicData = {
+                    title: capitalize(cleanTopic),
+                    summary: `We were just talking about "${cleanTopic}" and how it plays out in real life.`,
+                    points: [
+                        `Most people overlook the small details behind "${cleanTopic}" until they try it themselves.`,
+                        'Having a clear goal makes it way easier to figure out what actually matters.',
+                        'Sometimes talking through an idea out loud reveals the best angle immediately.'
+                    ],
+                    deepDive: `The interesting thing about "${cleanTopic}" is how differently two people can approach it depending on what they care about most.`
+                };
+
+                if (isQuestion) {
+                    reply = pickUniqueOpening(session, [
+                        `Hmm, good question${userName ? `, **${userName}**` : ''}. Honestly, with **${cleanTopic}**, I feel like it really depends on what you're aiming for—some people swear by jumping straight in, while others like planning every detail first.\n\nWhat made you ask about that? Are you weighing your options right now?`,
+                        `That's a fun one to think about${userName ? `, **${userName}**` : ''}. If you ask me, **${cleanTopic}** comes down to keeping things simple instead of overthinking it.\n\nHow are you leaning on it yourself?`
+                    ]);
+                } else {
+                    const memoryTieIn = longTermMemory.likes.length > 0 && Math.random() > 0.5
+                        ? ` Especially since you're into **${longTermMemory.likes[0]}**, I can see why that's on your radar.`
+                        : '';
+                    reply = pickUniqueOpening(session, [
+                        `I hear you${userName ? `, **${userName}**` : ''}.${memoryTieIn} There's definitely a lot to say about **${cleanTopic}**—it's one of those things where once you start noticing it, it pops up everywhere.\n\nWhat's your take on it, or what sparked that thought?`,
+                        `Totally get where you're coming from${userName ? `, **${userName}**` : ''}.${memoryTieIn} **${cleanTopic}** is honestly underrated when you look at how much it affects day-to-day life.\n\nHave you been dealing with that a lot lately?`,
+                        `That's a solid point${userName ? `, **${userName}**` : ''}.${memoryTieIn} Most people don't stop to think twice about **${cleanTopic}**.\n\nDo you have a strong opinion on where it's headed, or are you just mulling it over?`
+                    ]);
+                }
+            }
+
+            if (newlyLearned.length > 0) {
+                reply += `\n\n*(I'll remember ${newlyLearned.join(' and ').replace(/\*\*/g, '')} for next time!)*`;
+            }
+
+            return applyPersonaTone(reply, persona);
+        }
+
+        function pickUniqueOpening(session, candidates) {
+            if (!Array.isArray(session.usedOpenings)) session.usedOpenings = [];
+            const unused = candidates.filter(c => !session.usedOpenings.includes(c));
+            const pool = unused.length > 0 ? unused : candidates;
+            const chosen = pool[Math.floor(Math.random() * pool.length)];
+            session.usedOpenings.push(chosen);
+            if (session.usedOpenings.length > 12) session.usedOpenings.shift();
+            return chosen;
+        }
+
+        function applyPersonaTone(text, persona) {
+            if (persona === 'witty') {
+                return `${text} 😄`;
+            }
+            if (persona === 'advisor') {
+                return text.replace(/!+/g, '.');
+            }
+            return text;
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 6. LIVE "EXPECTED TIME UNTIL FINISH" COUNTDOWN & STREAMING CONTROLLER
+         * ----------------------------------------------------------------------------
+         */
+        function calculateEstimatedSeconds(input) {
+            const len = input.length;
+            const hasCode = /\b(code|function|python|javascript|html|css|sql|algorithm)\b/i.test(input);
+            const hasMath = /[\d+\-*/%^=]/.test(input);
+            let seconds = 1.3 + Math.min(1.6, len / 95);
+            if (hasCode) seconds += 0.6;
+            if (hasMath) seconds += 0.3;
+            return Math.min(3.8, Math.max(1.2, Number(seconds.toFixed(1))));
+        }
+
+        async function handleSendMessage(event) {
+            if (event) event.preventDefault();
+            if (isGenerating) return;
+
+            const inputEl = document.getElementById('user-input');
+            const text = inputEl.value.trim();
+            if (!text) return;
+
+            const session = getActiveSession();
+            if (!session) return;
+
+            // 1. Append User Message
+            session.messages.push({
+                role: 'user',
+                text: text,
+                timestamp: Date.now()
+            });
+
+            if (session.messages.length === 1) {
+                session.title = text.length > 34 ? text.slice(0, 34) + '...' : text;
+            }
+
+            inputEl.value = '';
+            inputEl.style.height = 'auto';
+
+            saveAllState();
+            renderSidebar();
+            renderActiveSession();
+
+            // 2. Compute response instantaneously via local engine, then run countdown + streaming UX
+            const responseText = generateLocalAIResponse(text, session);
+            const totalDurationSec = calculateEstimatedSeconds(text);
+
+            startCountdownAndStream(session, responseText, totalDurationSec);
+        }
+
+        function startCountdownAndStream(session, fullResponseText, totalSeconds) {
+            isGenerating = true;
+            document.getElementById('send-btn').disabled = true;
+
+            const wrapper = document.getElementById('active-generation-wrapper');
+            const phaseEl = document.getElementById('generation-phase-text');
+            const timerBadge = document.getElementById('countdown-timer-badge');
+            const progressBar = document.getElementById('countdown-progress-bar');
+            const streamPreview = document.getElementById('streaming-preview-body');
+
+            wrapper.classList.remove('hidden');
+            streamPreview.classList.add('hidden');
+            streamPreview.innerHTML = '';
+            progressBar.style.width = '0%';
+
+            pendingResponseObject = { session, fullResponseText };
+
+            const totalMs = totalSeconds * 1000;
+            const startTime = performance.now();
+
+            const updateCountdownUI = () => {
+                const elapsed = performance.now() - startTime;
+                const remainingMs = Math.max(0, totalMs - elapsed);
+                const remainingSec = (remainingMs / 1000).toFixed(1);
+                const pct = Math.min(100, (elapsed / totalMs) * 100);
+
+                timerBadge.textContent = `Expected time until finish: ${remainingSec}s`;
+                progressBar.style.width = `${pct}%`;
+
+                if (pct < 35) {
+                    phaseEl.textContent = 'Reading what you said...';
+                } else if (pct < 70) {
+                    phaseEl.textContent = 'Checking what I remember about you...';
+                } else {
+                    phaseEl.textContent = 'Putting together my thoughts...';
+                }
+
+                scrollToBottom();
+
+                if (remainingMs <= 0) {
+                    clearInterval(activeCountdownInterval);
+                    activeCountdownInterval = null;
+                    beginWordStreaming(session, fullResponseText);
+                }
+            };
+
+            updateCountdownUI();
+            activeCountdownInterval = setInterval(updateCountdownUI, 100);
+        }
+
+        function beginWordStreaming(session, fullResponseText) {
+            const phaseEl = document.getElementById('generation-phase-text');
+            const timerBadge = document.getElementById('countdown-timer-badge');
+            const progressBar = document.getElementById('countdown-progress-bar');
+            const streamPreview = document.getElementById('streaming-preview-body');
+
+            phaseEl.textContent = 'Replying...';
+            timerBadge.textContent = 'Expected time until finish: 0.0s';
+            progressBar.style.width = '100%';
+            streamPreview.classList.remove('hidden');
+
+            // Tokenize into words/chunks preserving whitespace & newlines
+            const tokens = fullResponseText.split(/(\s+)/);
+            let cursor = 0;
+            let accumulated = '';
+
+            activeStreamInterval = setInterval(() => {
+                const step = Math.max(2, Math.ceil(tokens.length / 28));
+                const slice = tokens.slice(cursor, cursor + step).join('');
+                accumulated += slice;
+                cursor += step;
+
+                streamPreview.innerHTML = marked.parse(accumulated);
+                scrollToBottom();
+
+                if (cursor >= tokens.length) {
+                    clearInterval(activeStreamInterval);
+                    activeStreamInterval = null;
+                    finalizeGeneratedResponse(session, fullResponseText);
+                }
+            }, 28);
+        }
+
+        function skipCountdownAndStream() {
+            if (!isGenerating || !pendingResponseObject) return;
+            if (activeCountdownInterval) {
+                clearInterval(activeCountdownInterval);
+                activeCountdownInterval = null;
+            }
+            if (activeStreamInterval) {
+                clearInterval(activeStreamInterval);
+                activeStreamInterval = null;
+            }
+            const { session, fullResponseText } = pendingResponseObject;
+            finalizeGeneratedResponse(session, fullResponseText);
+        }
+
+        function finalizeGeneratedResponse(session, fullResponseText) {
+            pendingResponseObject = null;
+            isGenerating = false;
+            document.getElementById('send-btn').disabled = false;
+            document.getElementById('active-generation-wrapper').classList.add('hidden');
+
+            session.messages.push({
+                role: 'model',
+                text: fullResponseText,
+                timestamp: Date.now()
+            });
+
+            saveAllState();
+            renderSidebar();
+            renderActiveSession();
+            updateMemoryPill();
+        }
+
+        /**
+         * ----------------------------------------------------------------------------
+         * 7. UI RENDERING, MEMORY BANK MODAL & HELPERS
+         * ----------------------------------------------------------------------------
+         */
+        function renderSidebar() {
+            const listEl = document.getElementById('session-list');
+            document.getElementById('session-count-badge').textContent = sessions.length;
+
+            listEl.innerHTML = sessions.map(sess => {
+                const isActive = sess.id === activeSessionId;
+                const count = sess.messages.length;
+                return `
+                    <div onclick="switchSession('${sess.id}')"
+                         class="group flex items-center justify-between p-2.5 rounded-xl cursor-pointer transition-all ${
+                             isActive
+                             ? 'bg-cyan-500/15 border border-cyan-500/40 text-white shadow-sm'
+                             : 'hover:bg-white/5 text-slate-400 hover:text-slate-200 border border-transparent'
+                         }">
+                        <div class="flex items-center gap-2.5 min-w-0">
+                            <i data-lucide="message-square" class="w-4 h-4 shrink-0 ${isActive ? 'text-cyan-400' : 'text-slate-500'}"></i>
+                            <div class="truncate">
+                                <div class="text-xs font-medium truncate">${escapeHTML(sess.title)}</div>
+                                <div class="text-[10px] text-slate-500">${count} message${count === 1 ? '' : 's'}</div>
+                            </div>
+                        </div>
+                        <button onclick="deleteSession(event, '${sess.id}')" title="Delete Session"
+                                class="opacity-0 group-hover:opacity-100 p-1.5 rounded-lg hover:bg-rose-500/20 text-slate-500 hover:text-rose-400 transition-all">
+                            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `;
+            }).join('');
+
+            lucide.createIcons();
+        }
+
+        function renderActiveSession() {
+            const session = getActiveSession();
+            if (!session) return;
+
+            document.getElementById('current-chat-title').textContent = session.title;
+            document.getElementById('persona-select').value = session.persona || 'balanced';
+
+            const welcomeEl = document.getElementById('welcome-screen');
+            const messagesEl = document.getElementById('messages-list');
+
+            if (session.messages.length === 0) {
+                welcomeEl.classList.remove('hidden');
+                messagesEl.classList.add('hidden');
+                messagesEl.innerHTML = '';
+            } else {
+                welcomeEl.classList.add('hidden');
+                messagesEl.classList.remove('hidden');
+                messagesEl.innerHTML = session.messages.map((msg, idx) => createBubbleHTML(msg, idx)).join('');
+                enhanceCodeBlocks();
+            }
+
+            scrollToBottom();
+            lucide.createIcons();
+        }
+
+        function createBubbleHTML(msg, index) {
+            const isUser = msg.role === 'user';
+            const timeStr = new Date(msg.timestamp || Date.now()).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            if (isUser) {
+                return `
+                    <div class="flex items-start justify-end gap-3 animate-fade-in">
+                        <div class="max-w-[82%] md:max-w-[75%] space-y-1">
+                            <div class="bg-gradient-to-br from-cyan-600 to-violet-600 text-white px-4 py-3 rounded-2xl rounded-tr-sm shadow-lg shadow-violet-950/40 text-sm md:text-base leading-relaxed whitespace-pre-wrap break-words">${escapeHTML(msg.text)}</div>
+                            <div class="text-[10px] text-slate-500 text-right pr-1">${timeStr}</div>
+                        </div>
+                        <div class="w-8 h-8 rounded-xl bg-slate-800 border border-white/10 flex items-center justify-center shrink-0 text-slate-300">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </div>
+                    </div>
+                `;
+            } else {
+                const html = marked.parse(msg.text || '');
+                return `
+                    <div class="flex items-start gap-3.5 animate-fade-in group">
+                        <div class="w-8 h-8 rounded-xl bg-gradient-to-tr from-cyan-500 via-indigo-500 to-violet-600 flex items-center justify-center shrink-0 shadow-md shadow-cyan-500/20 mt-0.5">
+                            <i data-lucide="sparkles" class="w-4 h-4 text-white"></i>
+                        </div>
+                        <div class="flex-1 min-w-0 space-y-1.5">
+                            <div class="glass-card px-4 py-3.5 md:px-5 md:py-4 rounded-2xl rounded-tl-sm text-sm md:text-base text-slate-200 markdown-body break-words shadow-sm">
+                                ${html}
+                            </div>
+                            <div class="flex items-center gap-3 pl-1 text-[10px] text-slate-500">
+                                <span>Aether Local AI • ${timeStr}</span>
+                                <button onclick="copyMessageText(${index})" class="opacity-0 group-hover:opacity-100 hover:text-slate-300 flex items-center gap-1 transition-opacity">
+                                    <i data-lucide="copy" class="w-3 h-3"></i> Copy
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }
+        }
+
+        function enhanceCodeBlocks() {
+            document.querySelectorAll('.markdown-body pre').forEach((pre) => {
+                if (pre.querySelector('.copy-code-btn')) return;
+                const codeEl = pre.querySelector('code');
+                const langClass = Array.from(codeEl?.classList || []).find(c => c.startsWith('language-'));
+                const langLabel = langClass ? langClass.replace('language-', '') : 'code';
+
+                const headerBar = document.createElement('div');
+                headerBar.className = 'absolute top-0 left-0 right-0 h-8 px-3 bg-white/[0.04] border-b border-white/10 flex items-center justify-between text-[11px] text-slate-400 font-mono';
+                headerBar.innerHTML = `
+                    <span>${escapeHTML(langLabel)}</span>
+                    <button type="button" class="copy-code-btn flex items-center gap-1 hover:text-white transition-colors">
+                        <i data-lucide="copy" class="w-3 h-3"></i>
+                        <span>Copy Code</span>
+                    </button>
+                `;
+
+                const btn = headerBar.querySelector('.copy-code-btn');
+                btn.addEventListener('click', () => {
+                    copyToClipboard(codeEl ? codeEl.innerText : pre.innerText);
+                    btn.innerHTML = `<i data-lucide="check" class="w-3 h-3 text-emerald-400"></i><span class="text-emerald-400">Copied!</span>`;
+                    lucide.createIcons();
+                    setTimeout(() => {
+                        btn.innerHTML = `<i data-lucide="copy" class="w-3 h-3"></i><span>Copy Code</span>`;
+                        lucide.createIcons();
+                    }, 2000);
+                });
+
+                pre.appendChild(headerBar);
+            });
+        }
+
+        function updateMemoryPill() {
+            const count = getTotalMemoryFactCount();
+            document.getElementById('memory-pill-label').textContent = `Memory Bank (${count})`;
+        }
+
+        function toggleMemoryModal(show) {
+            const modal = document.getElementById('memory-modal');
+            if (show) {
+                renderMemoryBankModal();
+                modal.classList.remove('hidden');
+                modal.classList.add('flex');
+                lucide.createIcons();
+            } else {
+                modal.classList.add('hidden');
+                modal.classList.remove('flex');
+            }
+        }
+
+        function renderMemoryBankModal() {
+            const session = getActiveSession();
+            const factCount = getTotalMemoryFactCount();
+
+            document.getElementById('stat-facts-count').textContent = factCount;
+            document.getElementById('stat-turns-count').textContent = session ? session.messages.length : 0;
+            document.getElementById('stat-active-topic').textContent = session ? (session.activeTopic || 'General') : 'General';
+
+            const chipsContainer = document.getElementById('memory-chips-container');
+            const chips = [];
+
+            if (longTermMemory.name) chips.push({ key: 'name', label: `Name: ${longTermMemory.name}`, value: longTermMemory.name });
+            if (longTermMemory.age) chips.push({ key: 'age', label: `Age: ${longTermMemory.age}`, value: longTermMemory.age });
+            if (longTermMemory.location) chips.push({ key: 'location', label: `Location: ${longTermMemory.location}`, value: longTermMemory.location });
+            if (longTermMemory.role) chips.push({ key: 'role', label: `Role/School: ${capitalize(longTermMemory.role)}`, value: longTermMemory.role });
+            longTermMemory.pets.forEach((v, i) => chips.push({ key: 'pets', index: i, label: `Pet: ${v}` }));
+            longTermMemory.likes.forEach((v, i) => chips.push({ key: 'likes', index: i, label: `Likes: ${v}` }));
+            longTermMemory.dislikes.forEach((v, i) => chips.push({ key: 'dislikes', index: i, label: `Dislikes: ${v}` }));
+            longTermMemory.projects.forEach((v, i) => chips.push({ key: 'projects', index: i, label: `Goal/Project: ${v}` }));
+            longTermMemory.notes.forEach((v, i) => chips.push({ key: 'notes', index: i, label: `Note: ${v}` }));
+
+            if (chips.length === 0) {
+                chipsContainer.innerHTML = `<div class="text-xs text-slate-500 italic py-2">No facts stored yet. Chat naturally or add a memory fact above!</div>`;
+            } else {
+                chipsContainer.innerHTML = chips.map(c => `
+                    <div class="inline-flex items-center gap-2 px-3 py-1.5 rounded-full bg-cyan-500/15 border border-cyan-500/30 text-cyan-200 text-xs">
+                        <span>${escapeHTML(c.label)}</span>
+                        <button onclick="removeMemoryChip('${c.key}', ${c.index !== undefined ? c.index : -1})" class="hover:text-rose-400 transition-colors" title="Remove Fact">
+                            <i data-lucide="x" class="w-3.5 h-3.5"></i>
+                        </button>
+                    </div>
+                `).join('');
+            }
+
+            const transcriptEl = document.getElementById('session-transcript-preview');
+            if (!session || session.messages.length === 0) {
+                transcriptEl.innerHTML = `<div class="text-slate-500 font-sans">No messages in current session yet.</div>`;
+            } else {
+                transcriptEl.innerHTML = session.messages.map((m, idx) => `
+                    <div class="p-2.5 rounded-xl bg-white/[0.03] border border-white/10">
+                        <span class="font-bold uppercase text-[10px] ${m.role === 'user' ? 'text-cyan-400' : 'text-violet-400'}">Turn ${idx + 1} (${m.role}):</span>
+                        <p class="text-slate-300 mt-1 line-clamp-2">${escapeHTML(m.text)}</p>
+                    </div>
+                `).join('');
+            }
+
+            lucide.createIcons();
+        }
+
+        function handleAddManualFact(event) {
+            event.preventDefault();
+            const input = document.getElementById('manual-fact-input');
+            const val = input.value.trim();
+            if (!val) return;
+
+            const extracted = extractAndStoreMemories(val);
+            if (extracted.length === 0) {
+                longTermMemory.notes.push(val);
+                saveAllState();
+                updateMemoryPill();
+            }
+            input.value = '';
+            renderMemoryBankModal();
+            showToast('Fact saved to Long-Term Memory');
+        }
+
+        function removeMemoryChip(key, index) {
+            if (index === -1) {
+                longTermMemory[key] = null;
+            } else if (Array.isArray(longTermMemory[key])) {
+                longTermMemory[key].splice(index, 1);
+            }
+            saveAllState();
+            updateMemoryPill();
+            renderMemoryBankModal();
+            showToast('Memory fact removed');
+        }
+
+        function confirmClearCurrentChat() {
+            const session = getActiveSession();
+            if (!session || session.messages.length === 0) {
+                showToast('Current chat is already empty');
+                return;
+            }
+            openConfirmModal(
+                'Clear Current Chat?',
+                'This clears messages in the active conversation while keeping your Long-Term Memory Bank intact.',
+                () => {
+                    session.messages = [];
+                    session.title = 'New Conversation';
+                    session.activeTopic = 'general';
+                    session.lastTopicData = null;
+                    saveAllState();
+                    renderSidebar();
+                    renderActiveSession();
+                    showToast('Chat messages cleared');
+                }
+            );
+        }
+
+        function confirmResetAllMemory() {
+            toggleMemoryModal(false);
+            openConfirmModal(
+                'Reset All Memory & Chats?',
+                'This will permanently erase all saved user facts and all local chat sessions.',
+                () => {
+                    longTermMemory = { name: null, age: null, location: null, role: null, pets: [], mood: null, likes: [], dislikes: [], projects: [], notes: [] };
+                    const fresh = createSessionObject();
+                    sessions = [fresh];
+                    activeSessionId = fresh.id;
+                    saveAllState();
+                    updateMemoryPill();
+                    renderSidebar();
+                    renderActiveSession();
+                    showToast('All local memory reset');
+                }
+            );
+        }
+
+        function openConfirmModal(title, desc, onConfirm) {
+            const modal = document.getElementById('confirm-modal');
+            document.getElementById('confirm-title').textContent = title;
+            document.getElementById('confirm-desc').textContent = desc;
+            modal.classList.remove('hidden');
+            modal.classList.add('flex');
+            lucide.createIcons();
+
+            document.getElementById('confirm-action-btn').onclick = () => {
+                onConfirm();
+                closeConfirmModal();
+            };
+        }
+
+        function closeConfirmModal() {
+            const modal = document.getElementById('confirm-modal');
+            modal.classList.add('hidden');
+            modal.classList.remove('flex');
+        }
+
+        function exportChatJSON() {
+            const session = getActiveSession();
+            const payload = {
+                exportedAt: new Date().toISOString(),
+                longTermMemory,
+                session
+            };
+            const blob = new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `aether-local-ai-${Date.now()}.json`;
+            document.body.appendChild(a);
+            a.click();
+            document.body.removeChild(a);
+            URL.revokeObjectURL(url);
+            showToast('Exported JSON backup');
+        }
+
+        function useStarterPrompt(promptText) {
+            const inputEl = document.getElementById('user-input');
+            inputEl.value = promptText;
+            autoResizeTextarea(inputEl);
+            handleSendMessage();
+        }
+
+        function toggleSidebar(open) {
+            const sidebar = document.getElementById('sidebar');
+            const backdrop = document.getElementById('sidebar-backdrop');
+            if (open) {
+                sidebar.classList.remove('-translate-x-full');
+                backdrop.classList.remove('hidden');
+            } else {
+                sidebar.classList.add('-translate-x-full');
+                backdrop.classList.add('hidden');
+            }
+        }
+
+        function handleInputKeydown(event) {
+            if (event.key === 'Enter' && !event.shiftKey) {
+                event.preventDefault();
+                handleSendMessage();
+            }
+        }
+
+        function autoResizeTextarea(el) {
+            el.style.height = 'auto';
+            el.style.height = Math.min(el.scrollHeight, 160) + 'px';
+        }
+
+        function scrollToBottom() {
+            const container = document.getElementById('chat-container');
+            requestAnimationFrame(() => {
+                container.scrollTop = container.scrollHeight;
+            });
+        }
+
+        function copyMessageText(index) {
+            const session = getActiveSession();
+            if (!session || !session.messages[index]) return;
+            copyToClipboard(session.messages[index].text);
+            showToast('Response copied to clipboard');
+        }
+
+        function copyToClipboard(text) {
+            const textarea = document.createElement('textarea');
+            textarea.value = text;
+            textarea.style.position = 'fixed';
+            textarea.style.opacity = '0';
+            document.body.appendChild(textarea);
+            textarea.select();
+            try { document.execCommand('copy'); } catch (e) {}
+            document.body.removeChild(textarea);
+        }
+
+        function showToast(message) {
+            const container = document.getElementById('toast-container');
+            const toast = document.createElement('div');
+            toast.className = 'glass-panel border border-white/15 text-slate-100 text-xs font-medium px-4 py-2.5 rounded-xl shadow-xl flex items-center gap-2 animate-fade-in';
+            toast.innerHTML = `<i data-lucide="check-circle-2" class="w-4 h-4 text-cyan-400"></i><span>${escapeHTML(message)}</span>`;
+            container.appendChild(toast);
+            lucide.createIcons();
+            setTimeout(() => {
+                toast.style.opacity = '0';
+                toast.style.transition = 'opacity 0.25s ease';
+                setTimeout(() => toast.remove(), 250);
+            }, 2400);
+        }
+
+        function escapeHTML(str) {
+            if (!str) return '';
+            return String(str)
+                .replace(/&/g, '&amp;')
+                .replace(/</g, '&lt;')
+                .replace(/>/g, '&gt;')
+                .replace(/"/g, '&quot;')
+                .replace(/'/g, '&#039;');
+        }
+    </script>
+</body>
+</html>
