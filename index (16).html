@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" /><meta name="viewport" content="width=device-width,initial-scale=1" /><title>Hidden Ranks Tactics</title>
+  <style>
+    :root{--bg:#090d16;--panel:rgba(15,23,42,.92);--border:rgba(148,163,184,.18);--gold:#f59e0b;--gold-glow:rgba(245,158,11,.45)}
+    *{box-sizing:border-box;margin:0;padding:0}
+    body{font-family:'Segoe UI',system-ui,-apple-system,sans-serif;background:radial-gradient(circle at 50% 0%,#1e293b 0%,#090d16 72%);color:#f8fafc;min-height:100vh;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:12px}
+    .card{background:var(--panel);backdrop-filter:blur(16px);border:1px solid var(--border);border-radius:20px;padding:22px;width:100%;max-width:580px;box-shadow:0 25px 60px -15px rgba(0,0,0,.75),inset 0 1px 0 rgba(255,255,255,.08);text-align:center}
+    h1{font-size:25px;font-weight:800;letter-spacing:.06em;text-transform:uppercase;background:linear-gradient(135deg,#fde68a 0%,#f59e0b 50%,#d97706 100%);-webkit-background-clip:text;-webkit-text-fill-color:transparent;margin-bottom:4px}
+    .sub{color:#94a3b8;font-size:12px;margin-bottom:16px;letter-spacing:.03em}
+    input{width:100%;max-width:260px;padding:11px 14px;font-size:17px;font-weight:700;letter-spacing:.15em;text-align:center;text-transform:uppercase;background:rgba(2,6,23,.7);color:#f8fafc;border:1px solid rgba(148,163,184,.3);border-radius:12px;outline:none;transition:.2s;margin-bottom:12px}
+    input:focus{border-color:var(--gold);box-shadow:0 0 0 3px rgba(245,158,11,.2)}
+    .btn-row{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+    button{padding:10px 16px;font-size:13px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;border-radius:10px;border:none;cursor:pointer;transition:all .16s ease;display:inline-flex;align-items:center;gap:5px}
+    button:active:not(:disabled){transform:scale(.96)}
+    button:disabled{opacity:.4;cursor:not-allowed}
+    .btn-gold{background:linear-gradient(135deg,#f59e0b,#d97706);color:#090d16;box-shadow:0 6px 20px -4px var(--gold-glow)}
+    .btn-gold:hover:not(:disabled){filter:brightness(1.1);transform:translateY(-1px)}
+    .btn-blue{background:linear-gradient(135deg,#3b82f6,#2563eb);color:#fff;box-shadow:0 6px 20px -4px rgba(59,130,246,.4)}
+    .btn-green{background:linear-gradient(135deg,#10b981,#059669);color:#fff}
+    .btn-purple{background:linear-gradient(135deg,#a855f7,#7e22ce);color:#fff}
+    .btn-red{background:linear-gradient(135deg,#ef4444,#b91c1c);color:#fff;box-shadow:0 6px 20px -4px rgba(239,68,68,.4)}
+    .btn-ghost{background:rgba(148,163,184,.12);color:#cbd5e1;border:1px solid rgba(148,163,184,.2)}
+    .divider{display:flex;align-items:center;gap:10px;color:#64748b;font-size:11px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;margin:14px auto;max-width:320px}
+    .divider::before,.divider::after{content:'';flex:1;height:1px;background:rgba(148,163,184,.2)}
+    .hud{display:flex;justify-content:space-between;align-items:center;background:rgba(2,6,23,.55);border:1px solid var(--border);border-radius:12px;padding:8px 14px;margin-bottom:10px;font-size:12px;font-weight:700}
+    .badge{display:inline-flex;align-items:center;gap:5px;padding:3px 9px;border-radius:999px}
+    .badge-a{background:rgba(59,130,246,.18);color:#93c5fd;border:1px solid rgba(59,130,246,.35)}
+    .badge-b{background:rgba(239,68,68,.18);color:#fca5a5;border:1px solid rgba(239,68,68,.35)}
+    #status{font-size:13.5px;font-weight:700;color:#fde68a;background:rgba(245,158,11,.1);border:1px solid rgba(245,158,11,.25);padding:9px 12px;border-radius:12px;margin-bottom:12px;min-height:40px;display:flex;align-items:center;justify-content:center}
+    #status.check-alert{color:#fecaca;background:rgba(239,68,68,.22);border-color:#ef4444;animation:checkPulse 1.2s infinite}
+    #board-wrap{position:relative;padding:9px;background:linear-gradient(145deg,#1e293b,#0f172a);border-radius:16px;border:2px solid rgba(245,158,11,.3);box-shadow:0 20px 45px rgba(0,0,0,.65),inset 0 0 20px rgba(0,0,0,.5);width:fit-content;margin:0 auto 12px}
+    #board{display:grid;grid-template-columns:repeat(8,52px);grid-template-rows:repeat(8,52px);gap:3px}
+    .cell{width:52px;height:52px;background:#1e293b;border-radius:8px;display:flex;align-items:center;justify-content:center;cursor:pointer;position:relative;transition:background .15s;box-shadow:inset 0 2px 4px rgba(0,0,0,.35)}
+    .cell.alt{background:#162032}
+    .cell:hover{background:#293548}
+    .cell.valid::after{content:'';width:15px;height:15px;border-radius:50%;background:rgba(16,185,129,.78);box-shadow:0 0 12px #10b981;animation:pulse 1.4s infinite}
+    .cell.valid-capture{background:rgba(239,68,68,.24)!important;box-shadow:inset 0 0 0 2px #ef4444}
+    .cell.king-check{background:rgba(239,68,68,.35)!important;box-shadow:inset 0 0 0 2px #f87171}
+    .piece{width:42px;height:42px;border-radius:50%;display:flex;flex-direction:column;align-items:center;justify-content:center;user-select:none;position:relative;transition:transform .18s cubic-bezier(.34,1.56,.64,1),box-shadow .18s;z-index:2}
+    .piece.A{background:radial-gradient(circle at 30% 25%,#60a5fa,#1d4ed8 65%,#1e3a8a);border:2px solid #bfdbfe;box-shadow:0 5px 12px rgba(29,78,216,.55),inset 0 2px 3px rgba(255,255,255,.4)}
+    .piece.B{background:radial-gradient(circle at 30% 25%,#f87171,#b91c1c 65%,#7f1d1d);border:2px solid #fecaca;box-shadow:0 5px 12px rgba(185,28,28,.55),inset 0 2px 3px rgba(255,255,255,.4)}
+    .piece.king-piece{border-color:#fde047;box-shadow:0 0 14px rgba(250,204,21,.55)}
+    .piece.selected{transform:translateY(-4px) scale(1.08);box-shadow:0 0 0 3px #facc15,0 10px 20px rgba(250,204,21,.45)!important}
+    .p-icon{font-size:17px;line-height:1;filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+    .p-tag{font-size:7.5px;font-weight:800;letter-spacing:.05em;text-transform:uppercase;margin-top:1px;opacity:.92}
+    .rev-dot{position:absolute;top:-2px;right:-2px;width:10px;height:10px;border-radius:50%;background:#f59e0b;border:2px solid #090d16;box-shadow:0 0 6px #f59e0b}
+    .legend{display:flex;justify-content:center;gap:6px;font-size:10px;color:#94a3b8;margin-top:10px;flex-wrap:wrap}
+    .legend span{background:rgba(15,23,42,.9);padding:4px 7px;border-radius:8px;border:1px solid var(--border)}
+    #promoModal{position:fixed;inset:0;background:rgba(2,6,23,.82);backdrop-filter:blur(6px);display:none;align-items:center;justify-content:center;z-index:50;padding:16px}
+    .promo-box{background:#0f172a;border:2px solid var(--gold);border-radius:18px;padding:24px;max-width:360px;width:100%;text-align:center;box-shadow:0 20px 50px rgba(0,0,0,.85)}
+    @keyframes pulse{0%,100%{transform:scale(.88);opacity:.7}50%{transform:scale(1.15);opacity:1}}
+    @keyframes checkPulse{0%,100%{box-shadow:0 0 0 0 rgba(239,68,68,.4)}50%{box-shadow:0 0 16px 2px rgba(239,68,68,.55)}}
+    @media(max-width:500px){#board{grid-template-columns:repeat(8,39px);grid-template-rows:repeat(8,39px)}.cell{width:39px;height:39px}.piece{width:33px;height:33px}.p-icon{font-size:14px}.p-tag{display:none}}
+  </style>
+</head>
+<body>
+  <div id="lobby" class="card">
+    <h1>Hidden Ranks</h1>
+    <p class="sub">16-Piece Army • Opening Pawn Jumps • King Check Rules</p>
+    <input id="roomInput" placeholder="CODE (E.G. FROG)" maxlength="10" /><br />
+    <div class="btn-row"><button class="btn-gold" onclick="startParty('create')">⚔️ Create Party</button><button class="btn-blue" onclick="startParty('join')">🛡️ Join Party</button></div>
+    <p id="lobbyError" style="color:#f87171;font-size:12px;margin-top:8px;font-weight:600;"></p>
+    <div class="divider">Play vs AI (Offline)</div>
+    <div class="btn-row">
+      <button class="btn-green" onclick="startAI('beginner')">🌱 Beginner</button>
+      <button class="btn-purple" onclick="startAI('moderate')">⚡ Moderate</button>
+      <button class="btn-red" onclick="startAI('expert')">🔥 Expert</button>
+    </div>
+    <div class="legend"><span>♟️ Pawn(x10): 1 All + Opening 2-Jump</span><span>♜ Rook(x2): 1 All + Any Horiz</span><span>♞ Knight(x2): 1 All + 2 Ortho</span><span>♛ Queen(x1): ≤2 Dist</span><span>♚ King(x1, Visible): 1 All</span></div>
+  </div>
+  <div id="game" class="card" style="display:none;">
+    <div class="hud"><span id="seatBadge" class="badge badge-a">You</span><span id="roomLabel" style="color:#94a3b8;">ROOM</span><span id="countBadge" style="color:#e2e8f0;">16 vs 16</span></div>
+    <div id="status">Connecting...</div>
+    <div id="board-wrap"><div id="board"></div></div>
+    <div id="controls" class="btn-row"></div>
+    <div class="legend"><span>♚ King Always Visible</span><span>♟️ Back Pawns Jump Front Pawns -> Rank 3</span><span>👑 Far Rank Promotes</span></div>
+  </div>
+  <div id="promoModal">
+    <div class="promo-box">
+      <h2 style="color:#fde68a;font-size:20px;margin-bottom:6px;">👑 PAWN PROMOTION!</h2>
+      <p style="color:#94a3b8;font-size:13px;margin-bottom:16px;">Your Pawn reached the enemy back rank! Choose its new rank (reveals piece):</p>
+      <div class="btn-row">
+        <button class="btn-green" onclick="confirmPromo('ROOK')">♜ Rook</button>
+        <button class="btn-blue" onclick="confirmPromo('KNIGHT')">♞ Knight</button>
+        <button class="btn-purple" onclick="confirmPromo('QUEEN')">♛ Queen</button>
+      </div>
+    </div>
+  </div>
+  <script>
+    const API = "https://royal-credit-5c23.leo-xiao.workers.dev/api";
+    const ICONS = { PAWN: ["♟️", "PAWN"], ROOK: ["♜", "ROOK"], KNIGHT: ["♞", "KNGT"], QUEEN: ["♛", "QUEN"], KING: ["♚", "KING"], HIDDEN: ["?", "UNKN"] };
+    let isAI = false, aiDiff = "moderate", roomCode = "", mySeat = "", myToken = "", viewState = null, lastSig = "", setupPicks = { rookIds: [], knightIds: [], queenId: null, kingId: null }, selectedPieceId = null, pendingPromoMove = null, pollTimer = null, aiRoom = null;
+    async function apiCall(payload) { const res = await fetch(API, { method: "POST", headers: { "Content-Type": "application/json" }, body: JSON.stringify(payload) }); const data = await res.json(); if (!res.ok) throw new Error(data.error || "Server error"); return data; }
+    async function startParty(action) { const code = document.getElementById("roomInput").value.trim().toUpperCase(); if (code.length < 3) return alert("Enter a party code (3+ letters)"); document.getElementById("lobbyError").innerText = "Connecting to Cloudflare..."; try { const res = await apiCall({ action, code }); isAI = false; roomCode = code; mySeat = res.seat; myToken = res.token; viewState = res.state; lastSig = JSON.stringify(viewState); document.getElementById("roomLabel").innerText = "ROOM: " + code; document.getElementById("lobby").style.display = "none"; document.getElementById("game").style.display = "block"; render(); pollTimer = setInterval(pollServer, 1200); } catch (e) { document.getElementById("lobbyError").innerText = e.message; } }
+    async function pollServer() { if (isAI) return; const waiting = (viewState.phase === "WAITING") || (viewState.phase === "SETUP" && viewState.setupDone) || (viewState.phase === "PLAYING" && viewState.turn !== mySeat); if (!waiting) return; try { const res = await apiCall({ action: "poll", code: roomCode, token: myToken }); const sig = JSON.stringify(res.state); if (sig !== lastSig) { lastSig = sig; viewState = res.state; selectedPieceId = null; render(); } } catch (e) {} }
+    async function sendAction(action, extra = {}) { if (isAI) return handleAIAction(action, extra); try { const res = await apiCall({ action, code: roomCode, token: myToken, ...extra }); viewState = res.state; lastSig = JSON.stringify(viewState); selectedPieceId = null; render(); } catch (e) { alert("Server Rejected: " + e.message); } }
+    function setStatus(t, isCheck = false) { const el = document.getElementById("status"); el.innerText = t; el.className = isCheck ? "check-alert" : ""; }
+    function isPawnInitialDouble(p, tx, ty, pieces) {
+      if (tx !== p.x) return false;
+      const dir = p.owner === "A" ? -1 : 1;
+      const backY = p.owner === "A" ? 7 : 0;
+      const frontY = p.owner === "A" ? 6 : 1;
+      if (p.y === backY && ty === p.y + 2 * dir) {
+        const mid = pieces.find(z => z.x === p.x && z.y === p.y + dir);
+        return Boolean(mid && mid.owner === p.owner && mid.role === "PAWN");
+      }
+      if (p.y === frontY && ty === p.y + 2 * dir) {
+        return !pieces.some(z => z.x === p.x && z.y === p.y + dir);
+      }
+      return false;
+    }
+    function isPathBlocked(sx, sy, tx, ty, pieces, selfId) {
+      const stepX = Math.sign(tx - sx), stepY = Math.sign(ty - sy);
+      let cx = sx + stepX, cy = sy + stepY;
+      while (cx !== tx || cy !== ty) {
+        if (pieces.some(p => p.id !== selfId && p.x === cx && p.y === cy)) return true;
+        cx += stepX; cy += stepY;
+      }
+      return false;
+    }
+    function isStepLegal(role, sx, sy, tx, ty, pieces, selfId) {
+      const dx = Math.abs(tx - sx), dy = Math.abs(ty - sy), cheb = Math.max(dx, dy);
+      if (cheb === 0) return false;
+      if (role === "PAWN") {
+        if (cheb === 1) return true;
+        const p = pieces.find(z => z.id === selfId);
+        return p ? isPawnInitialDouble(p, tx, ty, pieces) : false;
+      }
+      if (role === "KING") return cheb === 1;
+      if (role === "ROOK") {
+        if (cheb === 1) return true;
+        if (dy === 0 && dx >= 2) return !isPathBlocked(sx, sy, tx, ty, pieces, selfId);
+        return false;
+      }
+      if (role === "KNIGHT") {
+        if (cheb === 1) return true;
+        if ((dx === 0 && dy === 2) || (dy === 0 && dx === 2)) return !isPathBlocked(sx, sy, tx, ty, pieces, selfId);
+        return false;
+      }
+      if (role === "QUEEN") {
+        if (cheb > 2) return false;
+        const isLine = (dx === 0 || dy === 0 || dx === dy);
+        if (isLine && cheb === 2) return !isPathBlocked(sx, sy, tx, ty, pieces, selfId);
+        return true;
+      }
+      return false;
+    }
+    function isKingInCheck(pieces, seat) {
+      const king = pieces.find(p => p.owner === seat && p.role === "KING");
+      if (!king) return false;
+      const opp = seat === "A" ? "B" : "A";
+      return pieces.some(p => p.owner === opp && isStepLegal(p.role, p.x, p.y, king.x, king.y, pieces, p.id));
+    }
+    function simulateMove(pieces, piece, toX, toY) {
+      return pieces.filter(x => !(x.x === toX && x.y === toY && x.owner !== piece.owner)).map(x => x.id === piece.id ? { ...x, x: toX, y: toY } : x);
+    }
+    function isMoveLegalWithCheck(pieces, seat, piece, toX, toY) {
+      const occ = pieces.find(z => z.x === toX && z.y === toY);
+      if (occ && occ.owner === seat) return false;
+      if (!isStepLegal(piece.role, piece.x, piece.y, toX, toY, pieces, piece.id)) return false;
+      const nextPieces = simulateMove(pieces, piece, toX, toY);
+      if (piece.role === "KING") return !isKingInCheck(nextPieces, seat);
+      if (!isKingInCheck(pieces, seat)) return true;
+      if (!isKingInCheck(nextPieces, seat)) return true;
+      const king = pieces.find(p => p.owner === seat && p.role === "KING");
+      if (!king) return true;
+      for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+        const kOcc = pieces.find(z => z.x === x && z.y === y);
+        if ((!kOcc || kOcc.owner !== seat) && isStepLegal("KING", king.x, king.y, x, y, pieces, king.id)) {
+          if (!isKingInCheck(simulateMove(pieces, king, x, y), seat)) return false;
+        }
+      }
+      return true;
+    }
+    function getValidTargets(piece) {
+      const set = new Set();
+      if (!piece || viewState.phase !== "PLAYING" || viewState.turn !== mySeat) return set;
+      for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+        if (isMoveLegalWithCheck(viewState.pieces, mySeat, piece, x, y)) set.add(`${x},${y}`);
+      }
+      return set;
+    }
+    function confirmPromo(role) {
+      document.getElementById("promoModal").style.display = "none";
+      if (!pendingPromoMove) return;
+      const m = pendingPromoMove; pendingPromoMove = null;
+      sendAction("move", { ...m, promoteTo: role });
+    }
+    function render() {
+      const board = document.getElementById("board"), ctrl = document.getElementById("controls"), sb = document.getElementById("seatBadge"); board.innerHTML = ""; ctrl.innerHTML = "";
+      sb.className = "badge " + (mySeat === "A" ? "badge-a" : "badge-b"); sb.innerText = mySeat === "A" ? "🔵 BLUE" : "🔴 RED";
+      const cA = viewState.pieces.filter(p => p.owner === "A").length, cB = viewState.pieces.filter(p => p.owner === "B").length;
+      document.getElementById("countBadge").innerText = `🔵 ${cA}  vs  🔴 ${cB}`;
+      const myKingInCheck = viewState.phase === "PLAYING" && isKingInCheck(viewState.pieces, mySeat);
+      if (viewState.phase === "WAITING") setStatus(`Party "${roomCode}" open! Waiting for opponent to join...`);
+      else if (viewState.phase === "SETUP") {
+        if (viewState.setupDone) setStatus("⏳ Roles locked! Waiting for opponent...");
+        else if (setupPicks.rookIds.length < 2) setStatus(`♜ SETUP: Pick ROOK #${setupPicks.rookIds.length + 1} of 2 (Any Horizontal + 1 All)`);
+        else if (setupPicks.knightIds.length < 2) setStatus(`♞ SETUP: Pick KNIGHT #${setupPicks.knightIds.length + 1} of 2 (2 Ortho + 1 All)`);
+        else if (!setupPicks.queenId) setStatus("♛ SETUP: Pick your 1 QUEEN (≤2 tiles any dir)");
+        else if (!setupPicks.kingId) setStatus("♚ SETUP: Pick your 1 KING (Visible to enemy, 1 All Dir)");
+        else { setStatus("✨ Confirm your 2 Rooks, 2 Knights, 1 Queen & 1 King!"); ctrl.innerHTML = `<button class="btn-gold" onclick="sendAction('select_roles',setupPicks)">Lock In Roles</button><button class="btn-ghost" onclick="resetSetup()">Reset</button>`; }
+      } else if (viewState.phase === "PLAYING") {
+        if (viewState.turn !== mySeat) setStatus("⏳ OPPONENT'S TURN — Waiting for their move...");
+        else if (myKingInCheck) setStatus("⚠️ CHECK! You must move your King (or block/capture)!", true);
+        else setStatus(selectedPieceId ? "🎯 Click any highlighted tile to move!" : "⚔️ YOUR TURN — Click a piece to move");
+      } else if (viewState.phase === "GAMEOVER") {
+        resetSetup(false);
+        setStatus(viewState.winner === mySeat ? "🏆 VICTORY! ENEMY KING CAPTURED!" : "💀 DEFEAT! YOUR KING FELL!");
+        ctrl.innerHTML = `<button class="btn-gold" onclick="sendAction('rematch')">🔄 Play Again</button>` + (isAI ? `<button class="btn-ghost" onclick="location.reload()">🏠 Lobby</button>` : "");
+      }
+      const selPiece = viewState.pieces.find(p => p.id === selectedPieceId), validSet = getValidTargets(selPiece);
+      for (let r = 0; r < 8; r++) for (let c = 0; c < 8; c++) {
+        const y = mySeat === "A" ? r : 7 - r, x = mySeat === "A" ? c : 7 - c, key = `${x},${y}`, cell = document.createElement("div");
+        const p = viewState.pieces.find(z => z.x === x && z.y === y), isV = validSet.has(key);
+        const isCheckedKingCell = p && p.role === "KING" && isKingInCheck(viewState.pieces, p.owner);
+        cell.className = "cell" + ((x + y) % 2 === 1 ? " alt" : "") + (isV ? (p ? " valid-capture" : " valid") : "") + (isCheckedKingCell ? " king-check" : "");
+        if (p) {
+          const el = document.createElement("div");
+          const isPicked = setupPicks.rookIds.includes(p.id) || setupPicks.knightIds.includes(p.id) || p.id === setupPicks.queenId || p.id === setupPicks.kingId;
+          let dispRole = p.role;
+          if (setupPicks.rookIds.includes(p.id)) dispRole = "ROOK";
+          else if (setupPicks.knightIds.includes(p.id)) dispRole = "KNIGHT";
+          else if (p.id === setupPicks.queenId) dispRole = "QUEEN";
+          else if (p.id === setupPicks.kingId) dispRole = "KING";
+          el.className = `piece ${p.owner}` + (dispRole === "KING" ? " king-piece" : "") + ((p.id === selectedPieceId || isPicked) ? " selected" : "");
+          const [ico, tag] = ICONS[dispRole] || ICONS.HIDDEN;
+          el.innerHTML = `<span class="p-icon">${ico}</span><span class="p-tag">${tag}</span>` + (p.revealed && p.owner === mySeat && dispRole !== "KING" ? `<span class="rev-dot" title="Revealed to enemy"></span>` : "");
+          cell.appendChild(el);
+        }
+        cell.onclick = () => {
+          if (viewState.phase === "SETUP" && !viewState.setupDone && p && p.owner === mySeat) {
+            if (setupPicks.rookIds.includes(p.id) || setupPicks.knightIds.includes(p.id) || p.id === setupPicks.queenId || p.id === setupPicks.kingId) return;
+            if (setupPicks.rookIds.length < 2) setupPicks.rookIds.push(p.id);
+            else if (setupPicks.knightIds.length < 2) setupPicks.knightIds.push(p.id);
+            else if (!setupPicks.queenId) setupPicks.queenId = p.id;
+            else if (!setupPicks.kingId) setupPicks.kingId = p.id;
+            render();
+          } else if (viewState.phase === "PLAYING" && viewState.turn === mySeat) {
+            if (p && p.owner === mySeat) { selectedPieceId = (selectedPieceId === p.id) ? null : p.id; render(); }
+            else if (selectedPieceId && validSet.has(key)) {
+              const mover = viewState.pieces.find(z => z.id === selectedPieceId);
+              const promoRow = mySeat === "A" ? 0 : 7;
+              if (mover && mover.role === "PAWN" && y === promoRow) {
+                pendingPromoMove = { pieceId: selectedPieceId, toX: x, toY: y };
+                document.getElementById("promoModal").style.display = "flex";
+              } else sendAction("move", { pieceId: selectedPieceId, toX: x, toY: y });
+            }
+          }
+        };
+        board.appendChild(cell);
+      }
+    }
+    function resetSetup(doRender = true) { setupPicks = { rookIds: [], knightIds: [], queenId: null, kingId: null }; if (doRender) render(); }
+    function startAI(diff) { isAI = true; aiDiff = diff; mySeat = "A"; document.getElementById("roomLabel").innerText = `🤖 AI (${diff.toUpperCase()})`; document.getElementById("lobby").style.display = "none"; document.getElementById("game").style.display = "block"; resetAIRoom(); syncAIView(); }
+    function resetAIRoom() {
+      const pieces = [];
+      for (let c = 0; c < 8; c++) {
+        pieces.push({ id: `A${c+1}`, owner: "A", x: c, y: 7, role: "PAWN", rank: 1, revealed: false }, { id: `B${c+1}`, owner: "B", x: c, y: 0, role: "PAWN", rank: 1, revealed: false });
+        pieces.push({ id: `A${9+c}`, owner: "A", x: c, y: 6, role: "PAWN", rank: 1, revealed: false }, { id: `B${9+c}`, owner: "B", x: c, y: 1, role: "PAWN", rank: 1, revealed: false });
+      }
+      const backIdx = [0,1,2,3,4,5,6,7].sort(() => Math.random() - 0.5);
+      const allIdx = [0,1,2,3,4,5,6,7,8,9,10,11,12,13,14,15].filter(i => i !== backIdx[0]).sort(() => Math.random() - 0.5);
+      const aiKing = pieces.find(p => p.id === `B${backIdx[0]+1}`);
+      aiKing.role = "KING"; aiKing.rank = 5; aiKing.revealed = true;
+      pieces.find(p => p.id === `B${allIdx[0]+1}`).role = "ROOK"; pieces.find(p => p.id === `B${allIdx[0]+1}`).rank = 2;
+      pieces.find(p => p.id === `B${allIdx[1]+1}`).role = "ROOK"; pieces.find(p => p.id === `B${allIdx[1]+1}`).rank = 2;
+      pieces.find(p => p.id === `B${allIdx[2]+1}`).role = "KNIGHT"; pieces.find(p => p.id === `B${allIdx[2]+1}`).rank = 3;
+      pieces.find(p => p.id === `B${allIdx[3]+1}`).role = "KNIGHT"; pieces.find(p => p.id === `B${allIdx[3]+1}`).rank = 3;
+      pieces.find(p => p.id === `B${allIdx[4]+1}`).role = "QUEEN"; pieces.find(p => p.id === `B${allIdx[4]+1}`).rank = 4;
+      aiRoom = { phase: "SETUP", turn: "A", pieces, setupDone: { A: false, B: true }, winner: null };
+    }
+    function syncAIView() { viewState = { phase: aiRoom.phase, seat: "A", turn: aiRoom.turn, inCheck: aiRoom.phase === "PLAYING" ? isKingInCheck(aiRoom.pieces, "A") : false, setupDone: aiRoom.setupDone.A, winner: aiRoom.winner, pieces: aiRoom.pieces.map(p => ({ id: p.id, owner: p.owner, x: p.x, y: p.y, revealed: p.revealed, role: (p.owner === "A" || p.revealed || p.role === "KING" || aiRoom.phase === "GAMEOVER") ? p.role : "HIDDEN" })) }; selectedPieceId = null; render(); }
+    function handleAIAction(action, extra) {
+      if (action === "rematch") { resetAIRoom(); return syncAIView(); }
+      if (action === "select_roles") {
+        const { rookIds, knightIds, queenId, kingId } = extra;
+        aiRoom.pieces.find(p => p.id === rookIds[0]).role = "ROOK"; aiRoom.pieces.find(p => p.id === rookIds[0]).rank = 2;
+        aiRoom.pieces.find(p => p.id === rookIds[1]).role = "ROOK"; aiRoom.pieces.find(p => p.id === rookIds[1]).rank = 2;
+        aiRoom.pieces.find(p => p.id === knightIds[0]).role = "KNIGHT"; aiRoom.pieces.find(p => p.id === knightIds[0]).rank = 3;
+        aiRoom.pieces.find(p => p.id === knightIds[1]).role = "KNIGHT"; aiRoom.pieces.find(p => p.id === knightIds[1]).rank = 3;
+        aiRoom.pieces.find(p => p.id === queenId).role = "QUEEN"; aiRoom.pieces.find(p => p.id === queenId).rank = 4;
+        const g = aiRoom.pieces.find(p => p.id === kingId); g.role = "KING"; g.rank = 5; g.revealed = true;
+        aiRoom.setupDone.A = true; aiRoom.phase = "PLAYING"; aiRoom.turn = "A"; return syncAIView();
+      }
+      if (action === "move") {
+        applySingleMove(aiRoom, "A", extra.pieceId, extra.toX, extra.toY, extra.promoteTo);
+        syncAIView();
+        if (aiRoom.phase === "PLAYING" && aiRoom.turn === "B") setTimeout(executeAITurn, 420);
+      }
+    }
+    function applySingleMove(room, seat, pieceId, toX, toY, promoteTo = "QUEEN") {
+      const p = room.pieces.find(x => x.id === pieceId && x.owner === seat);
+      if (!p) return;
+      const target = room.pieces.find(x => x.x === toX && x.y === toY);
+      const promoRow = seat === "A" ? 0 : 7;
+      const isPawnOpeningJump = (p.role === "PAWN" && isPawnInitialDouble(p, toX, toY, room.pieces));
+      if (p.role === "PAWN" && toY === promoRow) {
+        const ranks = { ROOK: 2, KNIGHT: 3, QUEEN: 4 };
+        const chosen = ranks[promoteTo] ? promoteTo : "QUEEN";
+        p.role = chosen; p.rank = ranks[chosen]; p.revealed = true;
+      } else if (Math.max(Math.abs(toX - p.x), Math.abs(toY - p.y)) > 1 && !isPawnOpeningJump) p.revealed = true;
+      if (target && target.owner !== seat) room.pieces = room.pieces.filter(x => x.id !== target.id);
+      p.x = toX; p.y = toY;
+      const opp = seat === "A" ? "B" : "A";
+      const oppHasKing = room.pieces.some(x => x.owner === opp && x.role === "KING");
+      const oppHasPieces = room.pieces.some(x => x.owner === opp);
+      if (!oppHasKing || !oppHasPieces) { room.phase = "GAMEOVER"; room.winner = seat; }
+      else room.turn = opp;
+    }
+    function executeAITurn() {
+      const myP = aiRoom.pieces.filter(p => p.owner === "B"), oppP = aiRoom.pieces.filter(p => p.owner === "A");
+      if (myP.length === 0 || oppP.length === 0) return;
+      const cands = [];
+      for (const p of myP) {
+        const oppKing = oppP.find(o => o.role === "KING") || oppP[0];
+        for (let x = 0; x < 8; x++) for (let y = 0; y < 8; y++) {
+          if (!isMoveLegalWithCheck(aiRoom.pieces, "B", p, x, y)) continue;
+          const enemy = oppP.find(o => o.x === x && o.y === y);
+          const cheb = Math.max(Math.abs(x - p.x), Math.abs(y - p.y));
+          const isPawnOpeningJump = (p.role === "PAWN" && isPawnInitialDouble(p, x, y, aiRoom.pieces));
+          const dBefore = Math.hypot(oppKing.x - p.x, oppKing.y - p.y), dAfter = Math.hypot(oppKing.x - x, oppKing.y - y);
+          const isPromo = (p.role === "PAWN" && y === 7);
+          const nextSim = simulateMove(aiRoom.pieces, p, x, y);
+          const givesCheck = isKingInCheck(nextSim, "A");
+          let score = 0;
+          if (aiDiff === "beginner") score = Math.random() * 18 + (enemy ? 12 : 0) + (isPromo ? 20 : 0) + (dAfter < dBefore ? 2 : 0);
+          else if (aiDiff === "moderate") score = Math.random() * 4 + (enemy ? 35 : 0) + (givesCheck ? 15 : 0) + (isPromo ? 40 : 0) + (dAfter < dBefore ? 5 : 0) - (cheb > 1 && !enemy && !isPawnOpeningJump ? 5 : 0);
+          else {
+            score = Math.random() * 1.5 + (isPromo ? 55 : 0) + (givesCheck ? 22 : 0);
+            if (enemy) score += (enemy.role === "KING" ? 500 : 50 + (enemy.revealed ? enemy.rank * 6 : 10));
+            if (dAfter < dBefore) score += (p.role === "PAWN" ? 8 : 5);
+            if (cheb > 1 && !enemy && !isPawnOpeningJump) score -= 12;
+            const danger = oppP.filter(o => (!enemy || o.id !== enemy.id) && Math.max(Math.abs(o.x - x), Math.abs(o.y - y)) <= 1).length;
+            score -= danger * (p.rank * 7);
+          }
+          cands.push({ pieceId: p.id, toX: x, toY: y, score });
+        }
+      }
+      if (cands.length > 0) { cands.sort((a, b) => b.score - a.score); applySingleMove(aiRoom, "B", cands[0].pieceId, cands[0].toX, cands[0].toY, "QUEEN"); }
+      syncAIView();
+    }
+  </script>
+</body>
+</html>
