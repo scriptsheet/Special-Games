@@ -1,0 +1,2333 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>MITOSIS // SWARM — Microscopic Bio-RTS</title>
+  <style>
+    /* ==========================================================================
+       RESET & BASE BIOLUMINESCENT THEME
+       ========================================================================== */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background-color: #050b14;
+      font-family: 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, Roboto, sans-serif;
+      color: #e2f1ff;
+    }
+
+    canvas {
+      display: block;
+      width: 100%;
+      height: 100%;
+      cursor: crosshair;
+    }
+
+    /* ==========================================================================
+       HUD OVERLAYS (TRANSLUCENT GLASSMORPHISM)
+       ========================================================================== */
+    .hud-layer {
+      position: fixed;
+      inset: 0;
+      pointer-events: none;
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+      padding: 14px;
+      z-index: 10;
+    }
+
+    .hud-top {
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+
+    .glass-panel {
+      background: rgba(8, 19, 34, 0.78);
+      backdrop-filter: blur(10px);
+      -webkit-backdrop-filter: blur(10px);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      border-radius: 14px;
+      box-shadow: 0 8px 32px rgba(0, 0, 0, 0.45), inset 0 0 12px rgba(56, 189, 248, 0.08);
+      pointer-events: auto;
+    }
+
+    /* Top-Left Vital Stats */
+    .stats-card {
+      padding: 12px 16px;
+      min-width: 240px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .title-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .game-badge {
+      font-weight: 800;
+      font-size: 13px;
+      letter-spacing: 1.5px;
+      color: #38bdf8;
+      text-transform: uppercase;
+    }
+
+    .stage-pill {
+      background: rgba(56, 189, 248, 0.16);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      color: #bae6fd;
+      font-size: 11px;
+      font-weight: 700;
+      padding: 2px 8px;
+      border-radius: 999px;
+    }
+
+    .atp-display {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+    }
+
+    .atp-value {
+      font-size: 28px;
+      font-weight: 800;
+      color: #4ade80;
+      text-shadow: 0 0 14px rgba(74, 222, 128, 0.45);
+      line-height: 1;
+    }
+
+    .atp-label {
+      font-size: 12px;
+      font-weight: 700;
+      color: #86efac;
+      letter-spacing: 0.8px;
+    }
+
+    .bar-group {
+      display: flex;
+      flex-direction: column;
+      gap: 4px;
+    }
+
+    .bar-header {
+      display: flex;
+      justify-content: space-between;
+      font-size: 11px;
+      color: #94a3b8;
+      font-weight: 600;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 7px;
+      background: rgba(15, 23, 42, 0.9);
+      border-radius: 999px;
+      overflow: hidden;
+      border: 1px solid rgba(255, 255, 255, 0.08);
+    }
+
+    .bar-fill-hp {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #0ea5e9, #38bdf8);
+      border-radius: 999px;
+      transition: width 0.12s ease-out;
+    }
+
+    .bar-fill-dash {
+      height: 100%;
+      width: 100%;
+      background: linear-gradient(90deg, #a855f7, #e879f9);
+      border-radius: 999px;
+      transition: width 0.08s linear;
+    }
+
+    /* Top-Center Objective & Squad Controls */
+    .center-controls {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .objective-banner {
+      padding: 8px 16px;
+      font-size: 12px;
+      font-weight: 600;
+      color: #cbd5e1;
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .hive-count {
+      color: #fb7185;
+      font-weight: 800;
+    }
+
+    .command-bar {
+      display: flex;
+      gap: 6px;
+      padding: 6px;
+    }
+
+    .cmd-btn {
+      background: rgba(15, 31, 53, 0.9);
+      border: 1px solid rgba(56, 189, 248, 0.3);
+      color: #e2f1ff;
+      padding: 6px 12px;
+      border-radius: 9px;
+      font-size: 12px;
+      font-weight: 700;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      transition: all 0.15s ease;
+    }
+
+    .cmd-btn:hover {
+      background: rgba(56, 189, 248, 0.2);
+      border-color: #38bdf8;
+      transform: translateY(-1px);
+    }
+
+    .cmd-btn.active {
+      background: rgba(56, 189, 248, 0.28);
+      border-color: #38bdf8;
+      box-shadow: 0 0 12px rgba(56, 189, 248, 0.35);
+    }
+
+    .key-hint {
+      background: rgba(255, 255, 255, 0.12);
+      color: #7dd3fc;
+      font-size: 10px;
+      padding: 1px 5px;
+      border-radius: 4px;
+      font-family: monospace;
+    }
+
+    /* Top-Right Minimap Container */
+    .minimap-wrapper {
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 6px;
+    }
+
+    #minimapCanvas {
+      width: 150px;
+      height: 150px;
+      border-radius: 10px;
+      background: rgba(3, 8, 16, 0.92);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      cursor: pointer;
+    }
+
+    .minimap-footer {
+      width: 100%;
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      font-size: 10px;
+      color: #94a3b8;
+      padding: 0 2px;
+    }
+
+    /* Bottom Spawn Deck */
+    .hud-bottom {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .tooltip-bar {
+      background: rgba(8, 19, 34, 0.88);
+      border: 1px solid rgba(56, 189, 248, 0.25);
+      padding: 5px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      color: #bae6fd;
+      min-height: 28px;
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      opacity: 0;
+      transition: opacity 0.15s ease;
+    }
+
+    .tooltip-bar.visible {
+      opacity: 1;
+    }
+
+    .spawn-deck {
+      display: flex;
+      gap: 8px;
+      padding: 8px;
+      flex-wrap: wrap;
+      justify-content: center;
+      max-width: 100%;
+    }
+
+    .unit-card {
+      position: relative;
+      width: 112px;
+      background: rgba(13, 27, 46, 0.92);
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 12px;
+      padding: 8px;
+      cursor: pointer;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 4px;
+      transition: all 0.15s ease;
+    }
+
+    .unit-card:hover:not(.disabled) {
+      transform: translateY(-4px);
+      border-color: #38bdf8;
+      background: rgba(20, 42, 70, 0.96);
+      box-shadow: 0 6px 18px rgba(56, 189, 248, 0.25);
+    }
+
+    .unit-card:active:not(.disabled) {
+      transform: translateY(-1px) scale(0.97);
+    }
+
+    .unit-card.disabled {
+      opacity: 0.48;
+      cursor: not-allowed;
+    }
+
+    .card-hotkey {
+      position: absolute;
+      top: 6px;
+      left: 7px;
+      font-size: 10px;
+      font-weight: 800;
+      font-family: monospace;
+      background: rgba(255, 255, 255, 0.1);
+      color: #cbd5e1;
+      padding: 1px 5px;
+      border-radius: 4px;
+    }
+
+    .card-count {
+      position: absolute;
+      top: 6px;
+      right: 7px;
+      font-size: 10px;
+      font-weight: 700;
+      color: #38bdf8;
+    }
+
+    .unit-icon {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      margin-top: 4px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .unit-name {
+      font-size: 11px;
+      font-weight: 700;
+      color: #f1f5f9;
+      text-align: center;
+      white-space: nowrap;
+    }
+
+    .unit-cost {
+      font-size: 11px;
+      font-weight: 800;
+      color: #4ade80;
+      background: rgba(74, 222, 128, 0.12);
+      padding: 1px 8px;
+      border-radius: 999px;
+    }
+
+    /* ==========================================================================
+       MODAL SCREENS (START / VICTORY / GAME OVER)
+       ========================================================================== */
+    .modal-overlay {
+      position: fixed;
+      inset: 0;
+      background: rgba(3, 8, 17, 0.82);
+      backdrop-filter: blur(8px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      z-index: 30;
+      padding: 20px;
+    }
+
+    .modal-overlay.hidden {
+      display: none;
+    }
+
+    .modal-card {
+      max-width: 540px;
+      width: 100%;
+      background: rgba(10, 22, 40, 0.95);
+      border: 1px solid rgba(56, 189, 248, 0.4);
+      border-radius: 20px;
+      padding: 28px;
+      box-shadow: 0 20px 60px rgba(0, 0, 0, 0.7), 0 0 40px rgba(56, 189, 248, 0.15);
+      text-align: center;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    .modal-title {
+      font-size: 32px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      background: linear-gradient(135deg, #38bdf8, #4ade80);
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .modal-subtitle {
+      font-size: 14px;
+      color: #94a3b8;
+      line-height: 1.5;
+    }
+
+    .controls-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 10px;
+      text-align: left;
+      background: rgba(5, 12, 24, 0.7);
+      padding: 14px;
+      border-radius: 12px;
+      border: 1px solid rgba(255, 255, 255, 0.06);
+      font-size: 12px;
+    }
+
+    .control-item strong {
+      color: #38bdf8;
+      display: block;
+      margin-bottom: 2px;
+    }
+
+    .control-item span {
+      color: #cbd5e1;
+    }
+
+    .primary-btn {
+      background: linear-gradient(135deg, #0284c7, #10b981);
+      color: #ffffff;
+      border: none;
+      padding: 14px 28px;
+      border-radius: 12px;
+      font-size: 16px;
+      font-weight: 800;
+      letter-spacing: 1px;
+      cursor: pointer;
+      box-shadow: 0 6px 20px rgba(16, 185, 129, 0.35);
+      transition: transform 0.15s ease, box-shadow 0.15s ease;
+    }
+
+    .primary-btn:hover {
+      transform: translateY(-2px);
+      box-shadow: 0 10px 26px rgba(16, 185, 129, 0.5);
+    }
+
+    /* Stage Banner Toast */
+    .stage-toast {
+      position: fixed;
+      top: 22%;
+      left: 50%;
+      transform: translate(-50%, -50%) scale(0.9);
+      background: rgba(8, 24, 44, 0.9);
+      border: 1px solid #4ade80;
+      color: #4ade80;
+      padding: 14px 32px;
+      border-radius: 999px;
+      font-size: 20px;
+      font-weight: 900;
+      letter-spacing: 2px;
+      box-shadow: 0 0 30px rgba(74, 222, 128, 0.4);
+      pointer-events: none;
+      opacity: 0;
+      transition: all 0.35s cubic-bezier(0.16, 1, 0.3, 1);
+      z-index: 25;
+    }
+
+    .stage-toast.show {
+      opacity: 1;
+      transform: translate(-50%, -50%) scale(1);
+    }
+
+    @media (max-width: 768px) {
+      .unit-card {
+        width: 92px;
+        padding: 6px;
+      }
+      #minimapCanvas {
+        width: 110px;
+        height: 110px;
+      }
+      .controls-grid {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <!-- Main Game Viewport Canvas -->
+  <canvas id="gameCanvas"></canvas>
+
+  <!-- Floating Stage Clear / Alert Toast -->
+  <div id="stageToast" class="stage-toast">STAGE 1 CLEARED!</div>
+
+  <!-- Heads-Up Display -->
+  <div class="hud-layer">
+    <div class="hud-top">
+      <!-- Top-Left Commander Status & ATP -->
+      <div class="glass-panel stats-card">
+        <div class="title-row">
+          <span class="game-badge">MITOSIS // SWARM</span>
+          <span id="stageBadge" class="stage-pill">STAGE 1</span>
+        </div>
+
+        <div class="atp-display">
+          <span id="atpValue" class="atp-value">60</span>
+          <span class="atp-label">ATP BIO-MATTER</span>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-header">
+            <span>Commander Membrane</span>
+            <span id="hpText">250 / 250</span>
+          </div>
+          <div class="bar-track">
+            <div id="hpFill" class="bar-fill-hp"></div>
+          </div>
+        </div>
+
+        <div class="bar-group">
+          <div class="bar-header">
+            <span>Flagellum Boost [SHIFT]</span>
+            <span id="dashText">READY</span>
+          </div>
+          <div class="bar-track">
+            <div id="dashFill" class="bar-fill-dash"></div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Top-Center Objective & RTS Squad Commands -->
+      <div class="center-controls">
+        <div class="glass-panel objective-banner">
+          <span>Destroy Rival Hives: <span id="hivesRemaining" class="hive-count">3</span></span>
+          <span>•</span>
+          <span>Swarm: <span id="swarmCount" style="color:#38bdf8;font-weight:800;">0</span></span>
+          <span>•</span>
+          <span>Selected: <span id="selectedCount" style="color:#facc15;font-weight:800;">0</span></span>
+        </div>
+
+        <div class="glass-panel command-bar">
+          <button id="btnFollow" class="cmd-btn active" title="Order selected (or all) cells to follow your Flagellate">
+            <span>Follow Me</span>
+            <span class="key-hint">F</span>
+          </button>
+          <button id="btnGuard" class="cmd-btn" title="Order selected (or all) cells to hold their current position">
+            <span>Hold Position</span>
+            <span class="key-hint">G</span>
+          </button>
+          <button id="btnSelectAll" class="cmd-btn" title="Select all ally cells">
+            <span>Select All</span>
+            <span class="key-hint">A</span>
+          </button>
+          <button id="btnSound" class="cmd-btn" title="Toggle Web Audio Synthesizer">
+            <span id="soundIcon">🔊</span>
+            <span class="key-hint">M</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Top-Right Minimap -->
+      <div class="glass-panel minimap-wrapper">
+        <canvas id="minimapCanvas" width="150" height="150"></canvas>
+        <div class="minimap-footer">
+          <span>PETRI RADAR</span>
+          <span style="color:#fb7185;">● HIVE</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Bottom Unit Spawn Dock -->
+    <div class="hud-bottom">
+      <div id="tooltipBar" class="tooltip-bar"></div>
+      <div id="spawnDeck" class="glass-panel spawn-deck"></div>
+    </div>
+  </div>
+
+  <!-- Start Screen Modal -->
+  <div id="startModal" class="modal-overlay">
+    <div class="modal-card">
+      <div class="modal-title">MITOSIS // SWARM</div>
+      <p class="modal-subtitle">
+        Command your Flagellate cell through a bioluminescent petri dish. Harvest glowing ATP nutrients, divide into specialized helper cells, and eradicate rival microbial hives!
+      </p>
+
+      <div class="controls-grid">
+        <div class="control-item">
+          <strong>Swim &amp; Dash</strong>
+          <span>WASD / Arrow Keys to swim • SHIFT for Flagellum Burst</span>
+        </div>
+        <div class="control-item">
+          <strong>Divide &amp; Spawn Cells</strong>
+          <span>Press Keys [1] – [6] or click bottom cards to spend ATP</span>
+        </div>
+        <div class="control-item">
+          <strong>RTS Squad Selection</strong>
+          <span>Left-Drag box to select cells • [A] to Select All</span>
+        </div>
+        <div class="control-item">
+          <strong>Tactical Orders</strong>
+          <span>Right-Click to Guard spot or Focus Enemy • [F] Follow • [G] Hold</span>
+        </div>
+      </div>
+
+      <button id="startBtn" class="primary-btn">ENTER PETRI DISH</button>
+    </div>
+  </div>
+
+  <!-- Game Over Modal -->
+  <div id="gameOverModal" class="modal-overlay hidden">
+    <div class="modal-card">
+      <div class="modal-title" style="background:linear-gradient(135deg,#fb7185,#f97316);-webkit-background-clip:text;-webkit-text-fill-color:transparent;">
+        MEMBRANE RUPTURED
+      </div>
+      <p id="gameOverStats" class="modal-subtitle">
+        Your Flagellate Commander was overwhelmed on Stage 1.
+      </p>
+      <button id="restartBtn" class="primary-btn">RE-INOCULATE CULTURE</button>
+    </div>
+  </div>
+
+  <script>
+    /**
+     * ============================================================================
+     * MITOSIS // SWARM — COMPLETE ZERO-DEPENDENCY MICROSCOPIC RTS ENGINE
+     * ============================================================================
+     */
+
+    // --------------------------------------------------------------------------
+    // 1. PROCEDURAL WEB AUDIO SYNTHESIZER (No external audio files needed)
+    // --------------------------------------------------------------------------
+    class BioAudio {
+      constructor() {
+        this.ctx = null;
+        this.muted = false;
+      }
+
+      init() {
+        if (!this.ctx) {
+          const AudioCtx = window.AudioContext || window.webkitAudioContext;
+          if (AudioCtx) this.ctx = new AudioCtx();
+        }
+        if (this.ctx && this.ctx.state === 'suspended') {
+          this.ctx.resume();
+        }
+      }
+
+      toggleMute() {
+        this.muted = !this.muted;
+        return this.muted;
+      }
+
+      playTone({ freq = 440, endFreq = null, type = 'sine', duration = 0.15, gain = 0.12 }) {
+        if (this.muted || !this.ctx) return;
+        try {
+          const now = this.ctx.currentTime;
+          const osc = this.ctx.createOscillator();
+          const vol = this.ctx.createGain();
+          osc.type = type;
+          osc.frequency.setValueAtTime(freq, now);
+          if (endFreq !== null) {
+            osc.frequency.exponentialRampToValueAtTime(Math.max(20, endFreq), now + duration);
+          }
+          vol.gain.setValueAtTime(gain, now);
+          vol.gain.exponentialRampToValueAtTime(0.001, now + duration);
+          osc.connect(vol);
+          vol.connect(this.ctx.destination);
+          osc.start(now);
+          osc.stop(now + duration);
+        } catch (e) {
+          // Ignore audio context autoplay errors before interaction
+        }
+      }
+
+      playSpawn() {
+        this.playTone({ freq: 240, endFreq: 560, type: 'sine', duration: 0.18, gain: 0.14 });
+      }
+
+      playCollect() {
+        this.playTone({ freq: 580, endFreq: 880, type: 'triangle', duration: 0.1, gain: 0.08 });
+      }
+
+      playShoot() {
+        this.playTone({ freq: 520, endFreq: 190, type: 'sine', duration: 0.09, gain: 0.05 });
+      }
+
+      playPop() {
+        this.playTone({ freq: 180, endFreq: 55, type: 'sawtooth', duration: 0.22, gain: 0.12 });
+      }
+
+      playCommand() {
+        this.playTone({ freq: 380, endFreq: 490, type: 'sine', duration: 0.09, gain: 0.09 });
+      }
+
+      playDash() {
+        this.playTone({ freq: 160, endFreq: 340, type: 'triangle', duration: 0.24, gain: 0.13 });
+      }
+
+      playStageClear() {
+        this.playTone({ freq: 330, endFreq: 440, type: 'triangle', duration: 0.2, gain: 0.14 });
+        setTimeout(() => this.playTone({ freq: 440, endFreq: 660, type: 'triangle', duration: 0.35, gain: 0.15 }), 160);
+      }
+    }
+
+    const audio = new BioAudio();
+
+    // --------------------------------------------------------------------------
+    // 2. UNIT ROSTER DEFINITIONS (6 UNIQUE CELL TYPES)
+    // --------------------------------------------------------------------------
+    const CELL_TYPES = [
+      {
+        id: 'swarmer',
+        key: '1',
+        name: 'Swarmer',
+        cost: 10,
+        radius: 9,
+        maxHp: 32,
+        speed: 235,
+        damage: 7,
+        attackCooldown: 0.42,
+        range: 24,
+        color: '#a3e635',
+        coreColor: '#4d7c0f',
+        role: 'Cheap Pack Cell',
+        desc: 'Extremely cheap & fast. Gains +35% speed & attack rate when 3+ Swarmers hunt together!'
+      },
+      {
+        id: 'normal',
+        key: '2',
+        name: 'Normal Cell',
+        cost: 25,
+        radius: 14,
+        maxHp: 85,
+        speed: 175,
+        damage: 16,
+        attackCooldown: 0.55,
+        range: 30,
+        color: '#38bdf8',
+        coreColor: '#0369a1',
+        role: 'Balanced All-Rounder',
+        desc: 'Average cost with reliable health, speed, and balanced melee damage.'
+      },
+      {
+        id: 'striker',
+        key: '3',
+        name: 'Striker',
+        cost: 40,
+        radius: 13,
+        maxHp: 70,
+        speed: 255,
+        damage: 32,
+        attackCooldown: 0.65,
+        range: 32,
+        color: '#fb7185',
+        coreColor: '#be123c',
+        role: 'Spiky Assassin',
+        desc: 'High-velocity predator that lunges into enemies for heavy burst damage.'
+      },
+      {
+        id: 'shooter',
+        key: '4',
+        name: 'Spore Shooter',
+        cost: 45,
+        radius: 14,
+        maxHp: 68,
+        speed: 160,
+        damage: 15,
+        attackCooldown: 0.72,
+        range: 235,
+        isRanged: true,
+        color: '#2dd4bf',
+        coreColor: '#0f766e',
+        role: 'Ranged Artillery',
+        desc: 'Keeps safe distance and fires bioluminescent bio-darts at enemies.'
+      },
+      {
+        id: 'tank',
+        key: '5',
+        name: 'Membrane Tank',
+        cost: 75,
+        radius: 23,
+        maxHp: 280,
+        speed: 112,
+        damage: 22,
+        attackCooldown: 0.85,
+        range: 38,
+        knockback: 210,
+        color: '#fbbf24',
+        coreColor: '#b45309',
+        role: 'Armored Bruiser',
+        desc: 'Thick double-membrane giant that absorbs heavy fire and knocks foes back.'
+      },
+      {
+        id: 'healer',
+        key: '6',
+        name: 'Siphon Healer',
+        cost: 70,
+        radius: 15,
+        maxHp: 90,
+        speed: 170,
+        damage: 6,
+        attackCooldown: 0.9,
+        range: 165,
+        isHealer: true,
+        color: '#34d399',
+        coreColor: '#047857',
+        role: 'Medic & Harvester',
+        desc: 'Pulses regenerative waves to heal nearby allies and vacuums nearby ATP motes.'
+      }
+    ];
+
+    // --------------------------------------------------------------------------
+    // 3. GAME STATE & WORLD CONFIGURATION
+    // --------------------------------------------------------------------------
+    const WORLD_RADIUS = 1750;
+    const canvas = document.getElementById('gameCanvas');
+    const ctx = canvas.getContext('2d');
+    const minimapCanvas = document.getElementById('minimapCanvas');
+    const mctx = minimapCanvas.getContext('2d');
+
+    let width = window.innerWidth;
+    let height = window.innerHeight;
+    canvas.width = width;
+    canvas.height = height;
+
+    window.addEventListener('resize', () => {
+      width = window.innerWidth;
+      height = window.innerHeight;
+      canvas.width = width;
+      canvas.height = height;
+    });
+
+    const state = {
+      running: false,
+      stage: 1,
+      atp: 65,
+      passiveAtpTimer: 0,
+      time: 0,
+      camera: { x: 0, y: 0 },
+      keys: {},
+      mouse: {
+        screenX: 0,
+        screenY: 0,
+        worldX: 0,
+        worldY: 0,
+        isDragging: false,
+        dragStartX: 0,
+        dragStartY: 0
+      },
+      player: null,
+      allies: [],
+      enemies: [],
+      hives: [],
+      nutrients: [],
+      projectiles: [],
+      particles: [],
+      pulses: [],
+      ambientSpores: [],
+      focusTarget: null,
+      guardMarker: null
+    };
+
+    // --------------------------------------------------------------------------
+    // 4. ENTITY CREATION HELPERS
+    // --------------------------------------------------------------------------
+    function createPlayer() {
+      const tailSegments = [];
+      for (let i = 0; i < 16; i++) {
+        tailSegments.push({ x: -i * 6, y: 0 });
+      }
+      return {
+        x: 0,
+        y: 0,
+        vx: 0,
+        vy: 0,
+        angle: 0,
+        radius: 20,
+        hp: 260,
+        maxHp: 260,
+        speed: 225,
+        dashCooldown: 0,
+        dashMaxCooldown: 2.6,
+        dashTimer: 0,
+        tailPhase: 0,
+        tailSegments
+      };
+    }
+
+    function spawnNutrient(x, y, value = 6) {
+      const angle = Math.random() * Math.PI * 2;
+      const dist = Math.random() * 18;
+      state.nutrients.push({
+        x: x + Math.cos(angle) * dist,
+        y: y + Math.sin(angle) * dist,
+        vx: Math.cos(angle) * 28,
+        vy: Math.sin(angle) * 28,
+        value,
+        radius: value >= 12 ? 7 : 5,
+        phase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function spawnParticles(x, y, color, count = 10, speed = 130) {
+      for (let i = 0; i < count; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const s = (0.3 + Math.random() * 0.7) * speed;
+        state.particles.push({
+          x,
+          y,
+          vx: Math.cos(a) * s,
+          vy: Math.sin(a) * s,
+          radius: 2 + Math.random() * 3.5,
+          color,
+          life: 0.45 + Math.random() * 0.35,
+          maxLife: 0.8
+        });
+      }
+    }
+
+    function spawnPulse(x, y, maxRadius, color) {
+      state.pulses.push({
+        x,
+        y,
+        radius: 8,
+        maxRadius,
+        color,
+        life: 0.45,
+        maxLife: 0.45
+      });
+    }
+
+    function spawnAllyCell(typeIndex) {
+      const def = CELL_TYPES[typeIndex];
+      if (!def || state.atp < def.cost || !state.running) return;
+
+      state.atp -= def.cost;
+      audio.playSpawn();
+
+      const spawnAngle = Math.random() * Math.PI * 2;
+      const dist = state.player.radius + def.radius + 8;
+      const sx = state.player.x + Math.cos(spawnAngle) * dist;
+      const sy = state.player.y + Math.sin(spawnAngle) * dist;
+
+      state.allies.push({
+        uid: Math.random().toString(36).slice(2),
+        typeId: def.id,
+        name: def.name,
+        x: sx,
+        y: sy,
+        vx: Math.cos(spawnAngle) * 90,
+        vy: Math.sin(spawnAngle) * 90,
+        radius: def.radius,
+        hp: def.maxHp,
+        maxHp: def.maxHp,
+        speed: def.speed,
+        damage: def.damage,
+        attackCooldown: def.attackCooldown,
+        attackTimer: 0,
+        range: def.range,
+        isRanged: !!def.isRanged,
+        isHealer: !!def.isHealer,
+        knockback: def.knockback || 0,
+        color: def.color,
+        coreColor: def.coreColor,
+        selected: false,
+        mode: 'follow', // 'follow' | 'guard'
+        guardX: sx,
+        guardY: sy,
+        orbitAngle: Math.random() * Math.PI * 2,
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+
+      spawnParticles(sx, sy, def.color, 12, 110);
+      updateHUD();
+    }
+
+    function spawnEnemy(x, y, kind = 'mite') {
+      const scale = 1 + (state.stage - 1) * 0.14;
+      const configs = {
+        mite: {
+          radius: 11,
+          hp: Math.round(36 * scale),
+          speed: 175,
+          damage: Math.round(9 * scale),
+          cooldown: 0.55,
+          range: 24,
+          isRanged: false,
+          color: '#f43f5e',
+          coreColor: '#881337',
+          atpDrop: 6
+        },
+        bruiser: {
+          radius: 19,
+          hp: Math.round(135 * scale),
+          speed: 115,
+          damage: Math.round(20 * scale),
+          cooldown: 0.8,
+          range: 32,
+          isRanged: false,
+          color: '#fb923c',
+          coreColor: '#9a3412',
+          atpDrop: 14
+        },
+        spitter: {
+          radius: 14,
+          hp: Math.round(65 * scale),
+          speed: 135,
+          damage: Math.round(13 * scale),
+          cooldown: 1.05,
+          range: 230,
+          isRanged: true,
+          color: '#c084fc',
+          coreColor: '#6b21a8',
+          atpDrop: 12
+        }
+      };
+
+      const cfg = configs[kind] || configs.mite;
+      state.enemies.push({
+        uid: Math.random().toString(36).slice(2),
+        kind,
+        x,
+        y,
+        vx: 0,
+        vy: 0,
+        radius: cfg.radius,
+        hp: cfg.hp,
+        maxHp: cfg.hp,
+        speed: cfg.speed,
+        damage: cfg.damage,
+        cooldown: cfg.cooldown,
+        attackTimer: Math.random() * 0.5,
+        range: cfg.range,
+        isRanged: cfg.isRanged,
+        color: cfg.color,
+        coreColor: cfg.coreColor,
+        atpDrop: cfg.atpDrop,
+        wobblePhase: Math.random() * Math.PI * 2
+      });
+    }
+
+    function setupStage(stageNum) {
+      state.stage = stageNum;
+      state.hives = [];
+      state.enemies = [];
+      state.projectiles = [];
+      state.focusTarget = null;
+
+      // Keep existing surviving allies and teleport them gracefully near commander
+      state.player.x = 0;
+      state.player.y = 0;
+      state.player.vx = 0;
+      state.player.vy = 0;
+      state.player.hp = Math.min(state.player.maxHp, state.player.hp + 80);
+
+      state.allies.forEach((ally, idx) => {
+        const a = (idx / Math.max(1, state.allies.length)) * Math.PI * 2;
+        ally.x = Math.cos(a) * 55;
+        ally.y = Math.sin(a) * 55;
+        ally.mode = 'follow';
+      });
+
+      // Spawn Rival Hives around the outer rings of the Petri Dish
+      const hiveCount = Math.min(7, 2 + stageNum);
+      for (let i = 0; i < hiveCount; i++) {
+        const angle = (i / hiveCount) * Math.PI * 2 + (stageNum * 0.4);
+        const dist = 780 + (i % 2) * 440;
+        const hx = Math.cos(angle) * dist;
+        const hy = Math.sin(angle) * dist;
+        const maxHp = Math.round(340 * (1 + (stageNum - 1) * 0.25));
+
+        state.hives.push({
+          uid: 'hive_' + i,
+          x: hx,
+          y: hy,
+          radius: 44,
+          hp: maxHp,
+          maxHp,
+          spawnTimer: 2.5 + i * 0.9,
+          spawnInterval: Math.max(4.2, 7.5 - stageNum * 0.45),
+          pulsePhase: Math.random() * Math.PI * 2
+        });
+
+        // Initial defender patrols near each hive
+        spawnEnemy(hx + 55, hy, 'mite');
+        spawnEnemy(hx - 55, hy, stageNum >= 2 ? 'spitter' : 'mite');
+        if (stageNum >= 2) {
+          spawnEnemy(hx, hy + 60, 'bruiser');
+        }
+      }
+
+      // Scatter wild ATP nutrient motes across the dish
+      state.nutrients = [];
+      for (let i = 0; i < 65; i++) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 140 + Math.random() * (WORLD_RADIUS - 220);
+        spawnNutrient(Math.cos(a) * r, Math.sin(a) * r, Math.random() < 0.25 ? 12 : 6);
+      }
+
+      // Ambient background floating particles
+      if (state.ambientSpores.length === 0) {
+        for (let i = 0; i < 120; i++) {
+          state.ambientSpores.push({
+            x: (Math.random() - 0.5) * WORLD_RADIUS * 2.2,
+            y: (Math.random() - 0.5) * WORLD_RADIUS * 2.2,
+            r: 1 + Math.random() * 2.5,
+            alpha: 0.1 + Math.random() * 0.25,
+            driftX: (Math.random() - 0.5) * 14,
+            driftY: (Math.random() - 0.5) * 14
+          });
+        }
+      }
+
+      showToast(`STAGE ${stageNum} — ERADICATE ${hiveCount} HIVES`);
+      updateHUD();
+    }
+
+    function startNewGame() {
+      audio.init();
+      state.atp = 70;
+      state.allies = [];
+      state.particles = [];
+      state.pulses = [];
+      state.player = createPlayer();
+
+      // Give the player 2 starter Swarmers and 1 Normal cell so they can immediately test RTS commands!
+      spawnAllyCell(0);
+      spawnAllyCell(0);
+      spawnAllyCell(1);
+      state.atp = 65; // Restore starting ATP after initial starter squad
+
+      setupStage(1);
+      state.running = true;
+      document.getElementById('startModal').classList.add('hidden');
+      document.getElementById('gameOverModal').classList.add('hidden');
+    }
+
+    // --------------------------------------------------------------------------
+    // 5. HUD & UI CONTROLS WIRING
+    // --------------------------------------------------------------------------
+    function buildSpawnDeck() {
+      const deck = document.getElementById('spawnDeck');
+      const tooltip = document.getElementById('tooltipBar');
+      deck.innerHTML = '';
+
+      CELL_TYPES.forEach((cell, idx) => {
+        const card = document.createElement('div');
+        card.className = 'unit-card';
+        card.id = `card_${cell.id}`;
+        card.innerHTML = `
+          <span class="card-hotkey">${cell.key}</span>
+          <span class="card-count" id="count_${cell.id}">0</span>
+          <div class="unit-icon" style="background:${cell.coreColor};border:2px solid ${cell.color};box-shadow:0 0 10px ${cell.color}55;">
+            <div style="width:45%;height:45%;border-radius:50%;background:${cell.color};"></div>
+          </div>
+          <div class="unit-name">${cell.name}</div>
+          <div class="unit-cost">${cell.cost} ATP</div>
+        `;
+
+        card.addEventListener('click', () => spawnAllyCell(idx));
+        card.addEventListener('mouseenter', () => {
+          tooltip.innerHTML = `<strong style="color:${cell.color}">${cell.name} (${cell.role}):</strong> <span>${cell.desc}</span>`;
+          tooltip.classList.add('visible');
+        });
+        card.addEventListener('mouseleave', () => {
+          tooltip.classList.remove('visible');
+        });
+
+        deck.appendChild(card);
+      });
+    }
+
+    function showToast(text) {
+      const toast = document.getElementById('stageToast');
+      toast.textContent = text;
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 2400);
+    }
+
+    function updateHUD() {
+      if (!state.player) return;
+
+      document.getElementById('stageBadge').textContent = `STAGE ${state.stage}`;
+      document.getElementById('atpValue').textContent = Math.floor(state.atp);
+
+      const hpPct = Math.max(0, (state.player.hp / state.player.maxHp) * 100);
+      document.getElementById('hpFill').style.width = `${hpPct}%`;
+      document.getElementById('hpText').textContent = `${Math.ceil(state.player.hp)} / ${state.player.maxHp}`;
+
+      const dashReady = state.player.dashCooldown <= 0;
+      const dashPct = dashReady ? 100 : Math.max(0, (1 - state.player.dashCooldown / state.player.dashMaxCooldown) * 100);
+      document.getElementById('dashFill').style.width = `${dashPct}%`;
+      document.getElementById('dashText').textContent = dashReady ? 'READY' : `${state.player.dashCooldown.toFixed(1)}s`;
+
+      document.getElementById('hivesRemaining').textContent = state.hives.length;
+      document.getElementById('swarmCount').textContent = state.allies.length;
+
+      const selectedAllies = state.allies.filter(a => a.selected);
+      document.getElementById('selectedCount').textContent = selectedAllies.length;
+
+      // Update unit card counts & affordability
+      CELL_TYPES.forEach(cell => {
+        const count = state.allies.filter(a => a.typeId === cell.id).length;
+        const countEl = document.getElementById(`count_${cell.id}`);
+        if (countEl) countEl.textContent = count;
+
+        const cardEl = document.getElementById(`card_${cell.id}`);
+        if (cardEl) {
+          if (state.atp < cell.cost) {
+            cardEl.classList.add('disabled');
+          } else {
+            cardEl.classList.remove('disabled');
+          }
+        }
+      });
+    }
+
+    // Command Functions
+    function orderFollow() {
+      const targets = state.allies.some(a => a.selected)
+        ? state.allies.filter(a => a.selected)
+        : state.allies;
+
+      targets.forEach(a => {
+        a.mode = 'follow';
+      });
+      state.guardMarker = null;
+      audio.playCommand();
+      document.getElementById('btnFollow').classList.add('active');
+      document.getElementById('btnGuard').classList.remove('active');
+    }
+
+    function orderGuard(wx = null, wy = null) {
+      const targets = state.allies.some(a => a.selected)
+        ? state.allies.filter(a => a.selected)
+        : state.allies;
+
+      targets.forEach((a, idx) => {
+        a.mode = 'guard';
+        if (wx !== null && wy !== null) {
+          const angle = (idx / Math.max(1, targets.length)) * Math.PI * 2;
+          const spread = targets.length > 1 ? 26 + (idx % 3) * 14 : 0;
+          a.guardX = wx + Math.cos(angle) * spread;
+          a.guardY = wy + Math.sin(angle) * spread;
+        } else {
+          a.guardX = a.x;
+          a.guardY = a.y;
+        }
+      });
+
+      if (wx !== null && wy !== null) {
+        state.guardMarker = { x: wx, y: wy, life: 1.5 };
+        spawnPulse(wx, wy, 48, '#38bdf8');
+      }
+
+      audio.playCommand();
+      document.getElementById('btnGuard').classList.add('active');
+      document.getElementById('btnFollow').classList.remove('active');
+    }
+
+    function selectAllCells() {
+      state.allies.forEach(a => (a.selected = true));
+      audio.playCommand();
+      updateHUD();
+    }
+
+    // Button listeners
+    document.getElementById('startBtn').addEventListener('click', startNewGame);
+    document.getElementById('restartBtn').addEventListener('click', startNewGame);
+    document.getElementById('btnFollow').addEventListener('click', orderFollow);
+    document.getElementById('btnGuard').addEventListener('click', () => orderGuard());
+    document.getElementById('btnSelectAll').addEventListener('click', selectAllCells);
+    document.getElementById('btnSound').addEventListener('click', () => {
+      const muted = audio.toggleMute();
+      document.getElementById('soundIcon').textContent = muted ? '🔇' : '🔊';
+    });
+
+    // --------------------------------------------------------------------------
+    // 6. INPUT HANDLING (KEYBOARD, SELECTION BOX & RTS RIGHT-CLICK)
+    // --------------------------------------------------------------------------
+    window.addEventListener('keydown', e => {
+      const key = e.key.toLowerCase();
+      state.keys[key] = true;
+
+      if (!state.running) return;
+
+      // Spawn hotkeys 1 - 6
+      if (['1', '2', '3', '4', '5', '6'].includes(key)) {
+        spawnAllyCell(parseInt(key, 10) - 1);
+      } else if (key === 'f') {
+        orderFollow();
+      } else if (key === 'g') {
+        orderGuard();
+      } else if (key === 'a') {
+        e.preventDefault();
+        selectAllCells();
+      } else if (key === 'm') {
+        const muted = audio.toggleMute();
+        document.getElementById('soundIcon').textContent = muted ? '🔇' : '🔊';
+      } else if (key === 'shift') {
+        triggerDash();
+      }
+    });
+
+    window.addEventListener('keyup', e => {
+      state.keys[e.key.toLowerCase()] = false;
+    });
+
+    function triggerDash() {
+      const p = state.player;
+      if (!p || p.dashCooldown > 0) return;
+      p.dashCooldown = p.dashMaxCooldown;
+      p.dashTimer = 0.28;
+      audio.playDash();
+      spawnParticles(p.x, p.y, '#38bdf8', 14, 150);
+    }
+
+    // Mouse coordinates conversion
+    function screenToWorld(sx, sy) {
+      return {
+        x: sx - width / 2 + state.camera.x,
+        y: sy - height / 2 + state.camera.y
+      };
+    }
+
+    canvas.addEventListener('mousedown', e => {
+      if (!state.running) return;
+      audio.init();
+
+      if (e.button === 0) {
+        // Left click: start selection box
+        state.mouse.isDragging = true;
+        state.mouse.dragStartX = e.clientX;
+        state.mouse.dragStartY = e.clientY;
+        state.mouse.screenX = e.clientX;
+        state.mouse.screenY = e.clientY;
+      } else if (e.button === 2) {
+        // Right click: Focus enemy/hive OR order Guard position
+        const w = screenToWorld(e.clientX, e.clientY);
+
+        // Check if right-clicked on an enemy or hive
+        let clickedTarget = null;
+        for (const h of state.hives) {
+          if (Math.hypot(h.x - w.x, h.y - w.y) <= h.radius + 16) {
+            clickedTarget = h;
+            break;
+          }
+        }
+        if (!clickedTarget) {
+          for (const enemy of state.enemies) {
+            if (Math.hypot(enemy.x - w.x, enemy.y - w.y) <= enemy.radius + 16) {
+              clickedTarget = enemy;
+              break;
+            }
+          }
+        }
+
+        if (clickedTarget) {
+          state.focusTarget = clickedTarget;
+          spawnPulse(clickedTarget.x, clickedTarget.y, clickedTarget.radius + 26, '#fb7185');
+          audio.playCommand();
+        } else {
+          state.focusTarget = null;
+          orderGuard(w.x, w.y);
+        }
+      }
+    });
+
+    window.addEventListener('mousemove', e => {
+      state.mouse.screenX = e.clientX;
+      state.mouse.screenY = e.clientY;
+      const w = screenToWorld(e.clientX, e.clientY);
+      state.mouse.worldX = w.x;
+      state.mouse.worldY = w.y;
+    });
+
+    window.addEventListener('mouseup', e => {
+      if (e.button === 0 && state.mouse.isDragging) {
+        state.mouse.isDragging = false;
+        const x1 = Math.min(state.mouse.dragStartX, e.clientX);
+        const y1 = Math.min(state.mouse.dragStartY, e.clientY);
+        const x2 = Math.max(state.mouse.dragStartX, e.clientX);
+        const y2 = Math.max(state.mouse.dragStartY, e.clientY);
+
+        const isClick = (x2 - x1 < 8) && (y2 - y1 < 8);
+        const w1 = screenToWorld(x1, y1);
+        const w2 = screenToWorld(x2, y2);
+
+        if (isClick) {
+          // Single click selects individual unit under cursor or clears selection
+          let found = false;
+          state.allies.forEach(a => {
+            if (!found && Math.hypot(a.x - w1.x, a.y - w1.y) <= a.radius + 10) {
+              a.selected = true;
+              found = true;
+            } else {
+              a.selected = false;
+            }
+          });
+        } else {
+          // Box drag selects all allies inside rectangle
+          state.allies.forEach(a => {
+            a.selected = (a.x >= w1.x && a.x <= w2.x && a.y >= w1.y && a.y <= w2.y);
+          });
+        }
+        updateHUD();
+      }
+    });
+
+    canvas.addEventListener('contextmenu', e => e.preventDefault());
+
+    // Minimap click to order guard position
+    minimapCanvas.addEventListener('click', e => {
+      if (!state.running) return;
+      const rect = minimapCanvas.getBoundingClientRect();
+      const nx = ((e.clientX - rect.left) / rect.width) * 2 - 1;
+      const ny = ((e.clientY - rect.top) / rect.height) * 2 - 1;
+      orderGuard(nx * WORLD_RADIUS, ny * WORLD_RADIUS);
+    });
+
+    // --------------------------------------------------------------------------
+    // 7. SIMULATION & PHYSICS UPDATE LOOP
+    // --------------------------------------------------------------------------
+    function clampToWorld(entity) {
+      const dist = Math.hypot(entity.x, entity.y);
+      const limit = WORLD_RADIUS - entity.radius;
+      if (dist > limit) {
+        const nx = entity.x / dist;
+        const ny = entity.y / dist;
+        entity.x = nx * limit;
+        entity.y = ny * limit;
+      }
+    }
+
+    function updateSimulation(dt) {
+      if (!state.running) return;
+      state.time += dt;
+
+      // Passive metabolic ATP generation (+1 ATP every 1.4s)
+      state.passiveAtpTimer += dt;
+      if (state.passiveAtpTimer >= 1.4) {
+        state.passiveAtpTimer = 0;
+        state.atp += 1;
+      }
+
+      // 1. UPDATE PLAYER COMMANDER & UNDULATING TAIL
+      const p = state.player;
+      let moveX = 0;
+      let moveY = 0;
+      if (state.keys['w'] || state.keys['arrowup']) moveY -= 1;
+      if (state.keys['s'] || state.keys['arrowdown']) moveY += 1;
+      if (state.keys['a'] || state.keys['arrowleft']) moveX -= 1;
+      if (state.keys['d'] || state.keys['arrowright']) moveX += 1;
+
+      if (moveX !== 0 || moveY !== 0) {
+        const len = Math.hypot(moveX, moveY);
+        moveX /= len;
+        moveY /= len;
+      }
+
+      if (p.dashCooldown > 0) p.dashCooldown = Math.max(0, p.dashCooldown - dt);
+      if (p.dashTimer > 0) p.dashTimer = Math.max(0, p.dashTimer - dt);
+
+      const speedMult = p.dashTimer > 0 ? 2.15 : 1.0;
+      const targetVx = moveX * p.speed * speedMult;
+      const targetVy = moveY * p.speed * speedMult;
+
+      p.vx += (targetVx - p.vx) * Math.min(1, dt * 10);
+      p.vy += (targetVy - p.vy) * Math.min(1, dt * 10);
+      p.x += p.vx * dt;
+      p.y += p.vy * dt;
+      clampToWorld(p);
+
+      const currentSpeed = Math.hypot(p.vx, p.vy);
+      if (currentSpeed > 12) {
+        const targetAngle = Math.atan2(p.vy, p.vx);
+        // Smooth angular interpolation
+        let diff = targetAngle - p.angle;
+        while (diff < -Math.PI) diff += Math.PI * 2;
+        while (diff > Math.PI) diff -= Math.PI * 2;
+        p.angle += diff * Math.min(1, dt * 12);
+      }
+
+      // Flagellum tail physics (kinematic spine with sinusoidal wave)
+      p.tailPhase += dt * (7 + currentSpeed * 0.065);
+      let prevX = p.x - Math.cos(p.angle) * (p.radius * 0.85);
+      let prevY = p.y - Math.sin(p.angle) * (p.radius * 0.85);
+      const perpX = -Math.sin(p.angle);
+      const perpY = Math.cos(p.angle);
+
+      for (let i = 0; i < p.tailSegments.length; i++) {
+        const seg = p.tailSegments[i];
+        const waveAmp = (i / p.tailSegments.length) * (4.5 + currentSpeed * 0.02);
+        const waveOffset = Math.sin(p.tailPhase - i * 0.55) * waveAmp;
+        const desiredX = prevX - Math.cos(p.angle) * 6.5 + perpX * waveOffset;
+        const desiredY = prevY - Math.sin(p.angle) * 6.5 + perpY * waveOffset;
+
+        seg.x += (desiredX - seg.x) * Math.min(1, dt * 24);
+        seg.y += (desiredY - seg.y) * Math.min(1, dt * 24);
+        prevX = seg.x;
+        prevY = seg.y;
+      }
+
+      // Smooth camera follow
+      state.camera.x += (p.x - state.camera.x) * Math.min(1, dt * 7);
+      state.camera.y += (p.y - state.camera.y) * Math.min(1, dt * 7);
+
+      // Validate focus target still alive
+      if (state.focusTarget && state.focusTarget.hp <= 0) {
+        state.focusTarget = null;
+      }
+
+      // 2. UPDATE ALLY SWARM CELLS
+      const swarmers = state.allies.filter(a => a.typeId === 'swarmer');
+
+      for (let i = 0; i < state.allies.length; i++) {
+        const ally = state.allies[i];
+        ally.wobblePhase += dt * 5;
+        if (ally.attackTimer > 0) ally.attackTimer -= dt;
+
+        // Swarmer Pack Hunter passive check (3+ swarmers within 95px)
+        let packBonus = 1.0;
+        if (ally.typeId === 'swarmer') {
+          let nearbySwarmers = 0;
+          for (const other of swarmers) {
+            if (other !== ally && Math.hypot(other.x - ally.x, other.y - ally.y) < 95) {
+              nearbySwarmers++;
+            }
+          }
+          if (nearbySwarmers >= 2) packBonus = 1.35;
+        }
+
+        // Healer pulse logic
+        if (ally.isHealer && ally.attackTimer <= 0) {
+          let healedSomeone = false;
+          for (const friend of state.allies) {
+            if (friend.hp < friend.maxHp && Math.hypot(friend.x - ally.x, friend.y - ally.y) <= ally.range) {
+              friend.hp = Math.min(friend.maxHp, friend.hp + 14);
+              healedSomeone = true;
+            }
+          }
+          if (p.hp < p.maxHp && Math.hypot(p.x - ally.x, p.y - ally.y) <= ally.range) {
+            p.hp = Math.min(p.maxHp, p.hp + 14);
+            healedSomeone = true;
+          }
+          if (healedSomeone) {
+            ally.attackTimer = 1.35;
+            spawnPulse(ally.x, ally.y, ally.range, '#34d399');
+          }
+        }
+
+        // Find target (Focus target -> Nearest Enemy -> Nearest Hive)
+        let target = null;
+        const aggroRadius = ally.mode === 'guard' ? 260 : 340;
+
+        if (state.focusTarget && Math.hypot(state.focusTarget.x - ally.x, state.focusTarget.y - ally.y) < 520) {
+          target = state.focusTarget;
+        } else {
+          let bestDist = aggroRadius;
+          for (const enemy of state.enemies) {
+            const d = Math.hypot(enemy.x - ally.x, enemy.y - ally.y);
+            if (d < bestDist) {
+              bestDist = d;
+              target = enemy;
+            }
+          }
+          if (!target) {
+            for (const hive of state.hives) {
+              const d = Math.hypot(hive.x - ally.x, hive.y - ally.y);
+              if (d < bestDist + 60) {
+                bestDist = d;
+                target = hive;
+              }
+            }
+          }
+        }
+
+        // Steering forces
+        let steerX = 0;
+        let steerY = 0;
+
+        if (target && !ally.isHealer) {
+          const dx = target.x - ally.x;
+          const dy = target.y - ally.y;
+          const dist = Math.hypot(dx, dy) || 1;
+          const desiredRange = ally.isRanged ? ally.range * 0.78 : ally.radius + target.radius + 4;
+
+          if (dist > desiredRange) {
+            steerX += (dx / dist) * ally.speed * packBonus;
+            steerY += (dy / dist) * ally.speed * packBonus;
+          } else if (ally.isRanged && dist < desiredRange * 0.65) {
+            // Kite backwards slightly if ranged
+            steerX -= (dx / dist) * ally.speed * 0.6;
+            steerY -= (dy / dist) * ally.speed * 0.6;
+          }
+
+          // Attack execution
+          if (dist <= ally.range + target.radius && ally.attackTimer <= 0) {
+            ally.attackTimer = ally.attackCooldown / packBonus;
+            if (ally.isRanged) {
+              audio.playShoot();
+              state.projectiles.push({
+                x: ally.x,
+                y: ally.y,
+                vx: (dx / dist) * 440,
+                vy: (dy / dist) * 440,
+                damage: ally.damage,
+                fromAlly: true,
+                color: ally.color,
+                radius: 4,
+                life: 0.75
+              });
+            } else {
+              // Melee contact strike
+              target.hp -= ally.damage;
+              spawnParticles(
+                ally.x + (dx / dist) * ally.radius,
+                ally.y + (dy / dist) * ally.radius,
+                ally.color,
+                4,
+                75
+              );
+              // Lunge impulse
+              ally.vx += (dx / dist) * 110;
+              ally.vy += (dy / dist) * 110;
+
+              if (ally.knockback && target.vx !== undefined) {
+                target.vx += (dx / dist) * ally.knockback;
+                target.vy += (dy / dist) * ally.knockback;
+              }
+            }
+          }
+        } else {
+          // Follow Commander or Hold Guard anchor
+          const anchorX = ally.mode === 'guard' ? ally.guardX : p.x + Math.cos(ally.orbitAngle + state.time * 0.7) * 62;
+          const anchorY = ally.mode === 'guard' ? ally.guardY : p.y + Math.sin(ally.orbitAngle + state.time * 0.7) * 62;
+          const dx = anchorX - ally.x;
+          const dy = anchorY - ally.y;
+          const dist = Math.hypot(dx, dy);
+
+          if (dist > 14) {
+            const pull = Math.min(1, dist / 60);
+            steerX += (dx / dist) * ally.speed * packBonus * pull;
+            steerY += (dy / dist) * ally.speed * packBonus * pull;
+          }
+        }
+
+        // Soft membrane separation between ally cells
+        for (let j = 0; j < state.allies.length; j++) {
+          if (i === j) continue;
+          const other = state.allies[j];
+          const dx = ally.x - other.x;
+          const dy = ally.y - other.y;
+          const dist = Math.hypot(dx, dy);
+          const minSep = ally.radius + other.radius + 6;
+          if (dist > 0 && dist < minSep) {
+            const push = ((minSep - dist) / minSep) * 180;
+            steerX += (dx / dist) * push;
+            steerY += (dy / dist) * push;
+          }
+        }
+
+        ally.vx += (steerX - ally.vx) * Math.min(1, dt * 8);
+        ally.vy += (steerY - ally.vy) * Math.min(1, dt * 8);
+        ally.x += ally.vx * dt;
+        ally.y += ally.vy * dt;
+        clampToWorld(ally);
+      }
+
+      // 3. UPDATE RIVAL HIVES
+      for (let i = state.hives.length - 1; i >= 0; i--) {
+        const hive = state.hives[i];
+        hive.pulsePhase += dt * 3;
+        hive.spawnTimer -= dt;
+
+        if (hive.spawnTimer <= 0 && state.enemies.length < 36) {
+          hive.spawnTimer = hive.spawnInterval;
+          const a = Math.random() * Math.PI * 2;
+          const sx = hive.x + Math.cos(a) * (hive.radius + 14);
+          const sy = hive.y + Math.sin(a) * (hive.radius + 14);
+          const roll = Math.random();
+          const kind = roll < 0.55 ? 'mite' : roll < 0.82 ? 'spitter' : 'bruiser';
+          spawnEnemy(sx, sy, kind);
+          spawnParticles(sx, sy, '#fb7185', 8, 80);
+        }
+
+        if (hive.hp <= 0) {
+          audio.playPop();
+          spawnParticles(hive.x, hive.y, '#fb7185', 28, 190);
+          spawnPulse(hive.x, hive.y, 110, '#fb7185');
+          // Burst of high-value ATP rewards
+          for (let n = 0; n < 6; n++) {
+            spawnNutrient(hive.x, hive.y, 12);
+          }
+          state.hives.splice(i, 1);
+        }
+      }
+
+      // 4. UPDATE ENEMY PATHOGENS
+      for (let i = state.enemies.length - 1; i >= 0; i--) {
+        const enemy = state.enemies[i];
+        enemy.wobblePhase += dt * 6;
+        if (enemy.attackTimer > 0) enemy.attackTimer -= dt;
+
+        // Find closest target (ally or player)
+        let target = p;
+        let bestDist = Math.hypot(p.x - enemy.x, p.y - enemy.y);
+
+        for (const ally of state.allies) {
+          const d = Math.hypot(ally.x - enemy.x, ally.y - enemy.y);
+          if (d < bestDist) {
+            bestDist = d;
+            target = ally;
+          }
+        }
+
+        let steerX = 0;
+        let steerY = 0;
+        if (bestDist < 580) {
+          const dx = target.x - enemy.x;
+          const dy = target.y - enemy.y;
+          const dist = bestDist || 1;
+          const desiredRange = enemy.isRanged ? enemy.range * 0.8 : enemy.radius + target.radius + 2;
+
+          if (dist > desiredRange) {
+            steerX += (dx / dist) * enemy.speed;
+            steerY += (dy / dist) * enemy.speed;
+          }
+
+          if (dist <= enemy.range + target.radius && enemy.attackTimer <= 0) {
+            enemy.attackTimer = enemy.cooldown;
+            if (enemy.isRanged) {
+              state.projectiles.push({
+                x: enemy.x,
+                y: enemy.y,
+                vx: (dx / dist) * 340,
+                vy: (dy / dist) * 340,
+                damage: enemy.damage,
+                fromAlly: false,
+                color: '#e879f9',
+                radius: 4.5,
+                life: 0.85
+              });
+            } else {
+              target.hp -= enemy.damage;
+              spawnParticles(target.x, target.y, '#f43f5e', 4, 70);
+            }
+          }
+        }
+
+        // Enemy separation
+        for (let j = 0; j < state.enemies.length; j++) {
+          if (i === j) continue;
+          const other = state.enemies[j];
+          const dx = enemy.x - other.x;
+          const dy = enemy.y - other.y;
+          const dist = Math.hypot(dx, dy);
+          const minSep = enemy.radius + other.radius + 4;
+          if (dist > 0 && dist < minSep) {
+            steerX += (dx / dist) * 140;
+            steerY += (dy / dist) * 140;
+          }
+        }
+
+        enemy.vx += (steerX - enemy.vx) * Math.min(1, dt * 7);
+        enemy.vy += (steerY - enemy.vy) * Math.min(1, dt * 7);
+        enemy.x += enemy.vx * dt;
+        enemy.y += enemy.vy * dt;
+        clampToWorld(enemy);
+
+        if (enemy.hp <= 0) {
+          audio.playPop();
+          spawnParticles(enemy.x, enemy.y, enemy.color, 12, 120);
+          spawnNutrient(enemy.x, enemy.y, enemy.atpDrop);
+          state.enemies.splice(i, 1);
+        }
+      }
+
+      // Remove dead allies
+      for (let i = state.allies.length - 1; i >= 0; i--) {
+        if (state.allies[i].hp <= 0) {
+          audio.playPop();
+          spawnParticles(state.allies[i].x, state.allies[i].y, state.allies[i].color, 10, 100);
+          state.allies.splice(i, 1);
+        }
+      }
+
+      // 5. UPDATE BIO-PROJECTILES
+      for (let i = state.projectiles.length - 1; i >= 0; i--) {
+        const proj = state.projectiles[i];
+        proj.x += proj.vx * dt;
+        proj.y += proj.vy * dt;
+        proj.life -= dt;
+
+        let hit = false;
+        if (proj.fromAlly) {
+          for (const enemy of state.enemies) {
+            if (Math.hypot(enemy.x - proj.x, enemy.y - proj.y) <= enemy.radius + proj.radius) {
+              enemy.hp -= proj.damage;
+              hit = true;
+              break;
+            }
+          }
+          if (!hit) {
+            for (const hive of state.hives) {
+              if (Math.hypot(hive.x - proj.x, hive.y - proj.y) <= hive.radius + proj.radius) {
+                hive.hp -= proj.damage;
+                hit = true;
+                break;
+              }
+            }
+          }
+        } else {
+          if (Math.hypot(p.x - proj.x, p.y - proj.y) <= p.radius + proj.radius) {
+            p.hp -= proj.damage;
+            hit = true;
+          } else {
+            for (const ally of state.allies) {
+              if (Math.hypot(ally.x - proj.x, ally.y - proj.y) <= ally.radius + proj.radius) {
+                ally.hp -= proj.damage;
+                hit = true;
+                break;
+              }
+            }
+          }
+        }
+
+        if (hit || proj.life <= 0) {
+          if (hit) spawnParticles(proj.x, proj.y, proj.color, 4, 65);
+          state.projectiles.splice(i, 1);
+        }
+      }
+
+      // 6. UPDATE ATP NUTRIENTS & MAGNETIC COLLECTION
+      const healers = state.allies.filter(a => a.isHealer);
+      for (let i = state.nutrients.length - 1; i >= 0; i--) {
+        const n = state.nutrients[i];
+        n.phase += dt * 4;
+        n.vx *= 0.94;
+        n.vy *= 0.94;
+        n.x += n.vx * dt;
+        n.y += n.vy * dt;
+
+        // Magnetize toward Player or Siphon Healers
+        let collector = null;
+        let minDist = 115;
+        const dp = Math.hypot(p.x - n.x, p.y - n.y);
+        if (dp < minDist) {
+          minDist = dp;
+          collector = p;
+        }
+        for (const h of healers) {
+          const dh = Math.hypot(h.x - n.x, h.y - n.y);
+          if (dh < 165 && dh < minDist) {
+            minDist = dh;
+            collector = h;
+          }
+        }
+
+        if (collector) {
+          const dx = collector.x - n.x;
+          const dy = collector.y - n.y;
+          const d = Math.hypot(dx, dy) || 1;
+          n.x += (dx / d) * 280 * dt;
+          n.y += (dy / d) * 280 * dt;
+
+          if (d <= collector.radius + n.radius + 4) {
+            state.atp += n.value;
+            audio.playCollect();
+            spawnParticles(n.x, n.y, '#4ade80', 5, 60);
+            state.nutrients.splice(i, 1);
+          }
+        }
+      }
+
+      // Keep minimum ambient nutrients replenished
+      if (state.nutrients.length < 40 && Math.random() < dt * 2) {
+        const a = Math.random() * Math.PI * 2;
+        const r = 150 + Math.random() * (WORLD_RADIUS - 220);
+        spawnNutrient(Math.cos(a) * r, Math.sin(a) * r, 6);
+      }
+
+      // 7. UPDATE PARTICLES & PULSES
+      for (let i = state.particles.length - 1; i >= 0; i--) {
+        const pt = state.particles[i];
+        pt.x += pt.vx * dt;
+        pt.y += pt.vy * dt;
+        pt.vx *= 0.92;
+        pt.vy *= 0.92;
+        pt.life -= dt;
+        if (pt.life <= 0) state.particles.splice(i, 1);
+      }
+
+      for (let i = state.pulses.length - 1; i >= 0; i--) {
+        const pl = state.pulses[i];
+        pl.life -= dt;
+        pl.radius += ((pl.maxRadius - pl.radius) * Math.min(1, dt * 8));
+        if (pl.life <= 0) state.pulses.splice(i, 1);
+      }
+
+      if (state.guardMarker) {
+        state.guardMarker.life -= dt;
+        if (state.guardMarker.life <= 0) state.guardMarker = null;
+      }
+
+      // 8. CHECK STAGE VICTORY OR DEFEAT
+      if (p.hp <= 0) {
+        state.running = false;
+        audio.playPop();
+        document.getElementById('gameOverStats').textContent =
+          `Your Flagellate Commander fell on Stage ${state.stage} with ${state.allies.length} cells in your swarm.`;
+        document.getElementById('gameOverModal').classList.remove('hidden');
+      } else if (state.hives.length === 0) {
+        audio.playStageClear();
+        setupStage(state.stage + 1);
+      }
+
+      updateHUD();
+    }
+
+    // --------------------------------------------------------------------------
+    // 8. PROCEDURAL MICROSCOPIC RENDERING
+    // --------------------------------------------------------------------------
+    function drawOrganicCell(x, y, radius, color, coreColor, phase, isTank = false, isStriker = false) {
+      ctx.save();
+      ctx.translate(x, y);
+
+      // Outer bioluminescent membrane with subtle organic wobble
+      ctx.beginPath();
+      const points = isStriker ? 12 : 16;
+      for (let i = 0; i <= points; i++) {
+        const a = (i / points) * Math.PI * 2;
+        const spike = isStriker && i % 2 === 0 ? 4.5 : 0;
+        const wobble = Math.sin(phase + i * 1.4) * 1.3 + spike;
+        const r = radius + wobble;
+        const px = Math.cos(a) * r;
+        const py = Math.sin(a) * r;
+        if (i === 0) ctx.moveTo(px, py);
+        else ctx.lineTo(px, py);
+      }
+      ctx.closePath();
+
+      ctx.fillStyle = color + '33';
+      ctx.fill();
+      ctx.lineWidth = isTank ? 4 : 2.2;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+
+      // Inner armored ring for Tanks
+      if (isTank) {
+        ctx.beginPath();
+        ctx.arc(0, 0, radius * 0.72, 0, Math.PI * 2);
+        ctx.strokeStyle = color + '99';
+        ctx.lineWidth = 2;
+        ctx.stroke();
+      }
+
+      // Cell Nucleus
+      ctx.beginPath();
+      ctx.arc(Math.cos(phase * 0.5) * 1.5, Math.sin(phase * 0.5) * 1.5, radius * 0.42, 0, Math.PI * 2);
+      ctx.fillStyle = coreColor;
+      ctx.fill();
+      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = color;
+      ctx.stroke();
+
+      ctx.restore();
+    }
+
+    function drawHealthBar(x, y, radius, hp, maxHp, barColor = '#4ade80') {
+      if (hp >= maxHp) return;
+      const w = Math.max(24, radius * 1.8);
+      const h = 4;
+      const bx = x - w / 2;
+      const by = y - radius - 11;
+
+      ctx.fillStyle = 'rgba(5, 11, 20, 0.8)';
+      ctx.fillRect(bx, by, w, h);
+      ctx.fillStyle = barColor;
+      ctx.fillRect(bx, by, w * Math.max(0, hp / maxHp), h);
+    }
+
+    function render() {
+      // Clear background with deep microscopic fluid gradient
+      const bgGrad = ctx.createRadialGradient(width / 2, height / 2, 60, width / 2, height / 2, Math.max(width, height) * 0.8);
+      bgGrad.addColorStop(0, '#0a192f');
+      bgGrad.addColorStop(1, '#040912');
+      ctx.fillStyle = bgGrad;
+      ctx.fillRect(0, 0, width, height);
+
+      ctx.save();
+      ctx.translate(width / 2 - state.camera.x, height / 2 - state.camera.y);
+
+      // 1. Petri Dish Boundary & Subtle Microscopic Grid
+      ctx.beginPath();
+      ctx.arc(0, 0, WORLD_RADIUS, 0, Math.PI * 2);
+      ctx.fillStyle = 'rgba(12, 28, 50, 0.35)';
+      ctx.fill();
+      ctx.lineWidth = 6;
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.25)';
+      ctx.stroke();
+
+      // Grid lines
+      ctx.strokeStyle = 'rgba(56, 189, 248, 0.05)';
+      ctx.lineWidth = 1;
+      const gridStep = 140;
+      const startX = Math.floor((state.camera.x - width / 2) / gridStep) * gridStep;
+      const endX = state.camera.x + width / 2;
+      const startY = Math.floor((state.camera.y - height / 2) / gridStep) * gridStep;
+      const endY = state.camera.y + height / 2;
+
+      for (let gx = startX; gx <= endX; gx += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(gx, startY);
+        ctx.lineTo(gx, endY);
+        ctx.stroke();
+      }
+      for (let gy = startY; gy <= endY; gy += gridStep) {
+        ctx.beginPath();
+        ctx.moveTo(startX, gy);
+        ctx.lineTo(endX, gy);
+        ctx.stroke();
+      }
+
+      // 2. Ambient Floating Spores
+      for (const sp of state.ambientSpores) {
+        ctx.fillStyle = `rgba(125, 211, 252, ${sp.alpha})`;
+        ctx.beginPath();
+        ctx.arc(sp.x, sp.y, sp.r, 0, Math.PI * 2);
+        ctx.fill();
+      }
+
+      // 3. Guard Waypoint Marker
+      if (state.guardMarker) {
+        ctx.save();
+        ctx.strokeStyle = `rgba(56, 189, 248, ${Math.min(1, state.guardMarker.life)})`;
+        ctx.lineWidth = 2;
+        ctx.setLineDash([5, 5]);
+        ctx.beginPath();
+        ctx.arc(state.guardMarker.x, state.guardMarker.y, 26, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 4. ATP Nutrients
+      for (const n of state.nutrients) {
+        const glow = n.radius + Math.sin(n.phase) * 1.4;
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, glow * 1.8, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(74, 222, 128, 0.16)';
+        ctx.fill();
+
+        ctx.beginPath();
+        ctx.arc(n.x, n.y, glow, 0, Math.PI * 2);
+        ctx.fillStyle = n.value >= 12 ? '#facc15' : '#4ade80';
+        ctx.fill();
+      }
+
+      // 5. Expanding Pulses (Healer / Command / Explosions)
+      for (const pl of state.pulses) {
+        const alpha = Math.max(0, pl.life / pl.maxLife);
+        ctx.beginPath();
+        ctx.arc(pl.x, pl.y, pl.radius, 0, Math.PI * 2);
+        ctx.strokeStyle = pl.color;
+        ctx.globalAlpha = alpha * 0.7;
+        ctx.lineWidth = 2.5;
+        ctx.stroke();
+        ctx.globalAlpha = 1;
+      }
+
+      // 6. Rival Hives
+      for (const hive of state.hives) {
+        const pulse = Math.sin(hive.pulsePhase) * 3.5;
+        ctx.save();
+        ctx.translate(hive.x, hive.y);
+
+        // Outer toxic aura
+        ctx.beginPath();
+        ctx.arc(0, 0, hive.radius + 14 + pulse, 0, Math.PI * 2);
+        ctx.fillStyle = 'rgba(244, 63, 94, 0.12)';
+        ctx.fill();
+
+        // Hive organic cyst wall
+        ctx.beginPath();
+        const lobes = 18;
+        for (let i = 0; i <= lobes; i++) {
+          const a = (i / lobes) * Math.PI * 2;
+          const r = hive.radius + Math.sin(hive.pulsePhase * 1.5 + i * 2) * 3;
+          const hx = Math.cos(a) * r;
+          const hy = Math.sin(a) * r;
+          if (i === 0) ctx.moveTo(hx, hy);
+          else ctx.lineTo(hx, hy);
+        }
+        ctx.closePath();
+        ctx.fillStyle = 'rgba(136, 19, 55, 0.65)';
+        ctx.fill();
+        ctx.lineWidth = 3.5;
+        ctx.strokeStyle = '#fb7185';
+        ctx.stroke();
+
+        // Inner pulsing cores
+        for (let c = 0; c < 3; c++) {
+          const ca = hive.pulsePhase * 0.4 + (c * Math.PI * 2) / 3;
+          ctx.beginPath();
+          ctx.arc(Math.cos(ca) * 15, Math.sin(ca) * 15, 9, 0, Math.PI * 2);
+          ctx.fillStyle = '#f43f5e';
+          ctx.fill();
+        }
+        ctx.restore();
+
+        drawHealthBar(hive.x, hive.y, hive.radius, hive.hp, hive.maxHp, '#fb7185');
+      }
+
+      // 7. Focus Target Reticle
+      if (state.focusTarget && state.focusTarget.hp > 0) {
+        const ft = state.focusTarget;
+        ctx.save();
+        ctx.translate(ft.x, ft.y);
+        ctx.rotate(state.time * 1.8);
+        ctx.strokeStyle = '#fb7185';
+        ctx.lineWidth = 2.5;
+        ctx.setLineDash([8, 6]);
+        ctx.beginPath();
+        ctx.arc(0, 0, ft.radius + 12, 0, Math.PI * 2);
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      // 8. Ally Swarm Cells
+      for (const ally of state.allies) {
+        // Selection ring
+        if (ally.selected) {
+          ctx.beginPath();
+          ctx.arc(ally.x, ally.y, ally.radius + 6, 0, Math.PI * 2);
+          ctx.strokeStyle = '#facc15';
+          ctx.lineWidth = 2;
+          ctx.stroke();
+        }
+
+        // Guard anchor tether indicator
+        if (ally.mode === 'guard') {
+          ctx.beginPath();
+          ctx.arc(ally.x, ally.y, ally.radius + 3, 0, Math.PI * 2);
+          ctx.strokeStyle = 'rgba(56, 189, 248, 0.5)';
+          ctx.lineWidth = 1.2;
+          ctx.stroke();
+        }
+
+        drawOrganicCell(
+          ally.x,
+          ally.y,
+          ally.radius,
+          ally.color,
+          ally.coreColor,
+          ally.wobblePhase,
+          ally.typeId === 'tank',
+          ally.typeId === 'striker'
+        );
+        drawHealthBar(ally.x, ally.y, ally.radius, ally.hp, ally.maxHp, ally.color);
+      }
+
+      // 9. Enemy Pathogens
+      for (const enemy of state.enemies) {
+        drawOrganicCell(
+          enemy.x,
+          enemy.y,
+          enemy.radius,
+          enemy.color,
+          enemy.coreColor,
+          enemy.wobblePhase,
+          enemy.kind === 'bruiser',
+          enemy.kind === 'mite'
+        );
+        drawHealthBar(enemy.x, enemy.y, enemy.radius, enemy.hp, enemy.maxHp, '#fb7185');
+      }
+
+      // 10. Player Flagellate Commander & Swimming Tail
+      if (state.player) {
+        const p = state.player;
+
+        // Draw undulating flagellum tail
+        ctx.save();
+        ctx.beginPath();
+        ctx.moveTo(
+          p.x - Math.cos(p.angle) * (p.radius * 0.7),
+          p.y - Math.sin(p.angle) * (p.radius * 0.7)
+        );
+        for (let i = 0; i < p.tailSegments.length; i++) {
+          const seg = p.tailSegments[i];
+          ctx.lineTo(seg.x, seg.y);
+        }
+        ctx.lineCap = 'round';
+        ctx.lineWidth = 4.5;
+        ctx.strokeStyle = '#38bdf8';
+        ctx.stroke();
+        ctx.restore();
+
+        // Commander cell body
+        drawOrganicCell(p.x, p.y, p.radius, '#38bdf8', '#0284c7', state.time * 4, true, false);
+
+        // Eye / Sensory organelle pointing in swim direction
+        ctx.beginPath();
+        ctx.arc(
+          p.x + Math.cos(p.angle) * (p.radius * 0.52),
+          p.y + Math.sin(p.angle) * (p.radius * 0.52),
+          4.5,
+          0,
+          Math.PI * 2
+        );
+        ctx.fillStyle = '#e0f2fe';
+        ctx.fill();
+      }
+
+      // 11. Bio-Projectiles
+      for (const proj of state.projectiles) {
+        ctx.beginPath();
+        ctx.arc(proj.x, proj.y, proj.radius, 0, Math.PI * 2);
+        ctx.fillStyle = proj.color;
+        ctx.fill();
+      }
+
+      // 12. Particles
+      for (const pt of state.particles) {
+        ctx.globalAlpha = Math.max(0, pt.life / pt.maxLife);
+        ctx.beginPath();
+        ctx.arc(pt.x, pt.y, pt.radius, 0, Math.PI * 2);
+        ctx.fillStyle = pt.color;
+        ctx.fill();
+        ctx.globalAlpha = 1;
+      }
+
+      ctx.restore();
+
+      // 13. RTS Drag Selection Rectangle (Screen space)
+      if (state.mouse.isDragging) {
+        const x = Math.min(state.mouse.dragStartX, state.mouse.screenX);
+        const y = Math.min(state.mouse.dragStartY, state.mouse.screenY);
+        const w = Math.abs(state.mouse.screenX - state.mouse.dragStartX);
+        const h = Math.abs(state.mouse.screenY - state.mouse.dragStartY);
+
+        ctx.fillStyle = 'rgba(56, 189, 248, 0.14)';
+        ctx.fillRect(x, y, w, h);
+        ctx.strokeStyle = '#38bdf8';
+        ctx.lineWidth = 1.5;
+        ctx.strokeRect(x, y, w, h);
+      }
+
+      renderMinimap();
+    }
+
+    function renderMinimap() {
+      const mw = minimapCanvas.width;
+      const mh = minimapCanvas.height;
+      mctx.clearRect(0, 0, mw, mh);
+
+      const cx = mw / 2;
+      const cy = mh / 2;
+      const scale = (mw * 0.45) / WORLD_RADIUS;
+
+      // Petri dish circle
+      mctx.beginPath();
+      mctx.arc(cx, cy, mw * 0.45, 0, Math.PI * 2);
+      mctx.strokeStyle = 'rgba(56, 189, 248, 0.3)';
+      mctx.lineWidth = 1.5;
+      mctx.stroke();
+
+      // Nutrients
+      mctx.fillStyle = 'rgba(74, 222, 128, 0.5)';
+      for (const n of state.nutrients) {
+        mctx.fillRect(cx + n.x * scale - 1, cy + n.y * scale - 1, 2, 2);
+      }
+
+      // Rival Hives
+      mctx.fillStyle = '#fb7185';
+      for (const h of state.hives) {
+        mctx.beginPath();
+        mctx.arc(cx + h.x * scale, cy + h.y * scale, 4, 0, Math.PI * 2);
+        mctx.fill();
+      }
+
+      // Enemies
+      mctx.fillStyle = '#f43f5e';
+      for (const e of state.enemies) {
+        mctx.fillRect(cx + e.x * scale - 1.2, cy + e.y * scale - 1.2, 2.4, 2.4);
+      }
+
+      // Ally Swarm
+      mctx.fillStyle = '#38bdf8';
+      for (const a of state.allies) {
+        mctx.fillRect(cx + a.x * scale - 1.5, cy + a.y * scale - 1.5, 3, 3);
+      }
+
+      // Player Commander
+      if (state.player) {
+        mctx.fillStyle = '#ffffff';
+        mctx.beginPath();
+        mctx.arc(cx + state.player.x * scale, cy + state.player.y * scale, 3.5, 0, Math.PI * 2);
+        mctx.fill();
+      }
+    }
+
+    // --------------------------------------------------------------------------
+    // 9. MAIN ANIMATION LOOP
+    // --------------------------------------------------------------------------
+    let lastTimestamp = 0;
+    function gameLoop(timestamp) {
+      const dt = Math.min(0.05, (timestamp - lastTimestamp) / 1000 || 0.016);
+      lastTimestamp = timestamp;
+
+      updateSimulation(dt);
+      render();
+      requestAnimationFrame(gameLoop);
+    }
+
+    window.onload = function () {
+      buildSpawnDeck();
+      state.player = createPlayer();
+      requestAnimationFrame(gameLoop);
+    };
+  </script>
+</body>
+</html>
